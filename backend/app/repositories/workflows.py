@@ -4,7 +4,7 @@ for tasks, by workflow_id), so an ID from another workspace or workflow never ma
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
@@ -34,6 +34,7 @@ async def list_workflows(
     offset: int,
     kind: WorkflowKind | None = None,
     base_workflow_id: uuid.UUID | None = None,
+    search: str | None = None,
 ) -> tuple[list[Workflow], int]:
     filters: list[Any] = [Workflow.workspace_id == workspace_id, Workflow.deleted_at.is_(None)]
     if status is not None:
@@ -42,6 +43,15 @@ async def list_workflows(
         filters.append(Workflow.kind == kind)
     if base_workflow_id is not None:  # the change projects of one project (ADR-0059)
         filters.append(Workflow.base_workflow_id == base_workflow_id)
+    if search:  # words in the prompt or the project name, literally (ADR-0073)
+        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+        filters.append(
+            or_(
+                Workflow.prompt.ilike(pattern, escape="\\"),
+                Workflow.project_spec["name"].astext.ilike(pattern, escape="\\"),
+            )
+        )
     rows = await session.execute(
         select(Workflow)
         .where(*filters)

@@ -39,7 +39,13 @@ export const TASK_STATUSES = [
 ] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-export const EXECUTION_STATUSES = ["RUNNING", "SUCCEEDED", "FAILED", "TIMED_OUT", "CANCELLED"] as const;
+export const EXECUTION_STATUSES = [
+  "RUNNING",
+  "SUCCEEDED",
+  "FAILED",
+  "TIMED_OUT",
+  "CANCELLED",
+] as const;
 export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
 
 export const AGENT_STATUSES = ["ACTIVE", "INACTIVE"] as const;
@@ -50,10 +56,20 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export type AutonomyPolicy = "approval_required" | "autonomous";
 
-export const ANALYSIS_STATUSES = ["NOT_REQUESTED", "PENDING", "READY", "FAILED"] as const;
+export const ANALYSIS_STATUSES = [
+  "NOT_REQUESTED",
+  "PENDING",
+  "READY",
+  "FAILED",
+] as const;
 export type AnalysisStatus = (typeof ANALYSIS_STATUSES)[number];
 
-export const PLAN_STATUSES = ["NOT_REQUESTED", "PENDING", "READY", "FAILED"] as const;
+export const PLAN_STATUSES = [
+  "NOT_REQUESTED",
+  "PENDING",
+  "READY",
+  "FAILED",
+] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 /** A generated plan draft (Step 2.3); the full draft is previewed in Step 2.4. */
@@ -107,10 +123,15 @@ export interface PlanDraftPreview extends PlanDraftSummary {
 export interface PromptAnalysis {
   schema_version: 1;
   objective: string;
-  requirements: { id: string; description: string; priority: "must" | "should" | "could" }[];
+  requirements: {
+    id: string;
+    description: string;
+    priority: "must" | "should" | "could";
+  }[];
   constraints: {
     id: string;
-    kind: "budget" | "deadline" | "scope" | "technical" | "compliance" | "other";
+    kind:
+      "budget" | "deadline" | "scope" | "technical" | "compliance" | "other";
     description: string;
   }[];
   deliverables: string[];
@@ -303,9 +324,11 @@ export interface FailedJob {
 
 // --- requests for people (ADR-0035) --------------------------------------------------------
 
-export type InterventionType = "CLARIFICATION" | "APPROVAL" | "REJECTION" | "MANUAL_RECOVERY";
+export type InterventionType =
+  "CLARIFICATION" | "APPROVAL" | "REJECTION" | "MANUAL_RECOVERY";
 export type InterventionStatus = "OPEN" | "RESOLVED" | "WITHDRAWN" | "EXPIRED";
-export type InterventionSubject = "analysis_question" | "plan_approval" | "agent_action" | "task_escalation";
+export type InterventionSubject =
+  "analysis_question" | "plan_approval" | "agent_action" | "task_escalation";
 
 /**
  * A request that needs a person. `requested_action` and `context` can hold model or agent text
@@ -452,11 +475,13 @@ export interface Workflow {
 }
 
 /** Why a workflow is paused. Only AWAITING_DECISION is lifted by the platform itself. */
-export type PauseReason = "USER" | "DEADLINE_PASSED" | "AWAITING_DECISION" | "BUDGET_REACHED";
+export type PauseReason =
+  "USER" | "DEADLINE_PASSED" | "AWAITING_DECISION" | "BUDGET_REACHED";
 
 // --- analytics (ADR-0041) -------------------------------------------------------------------
 
-export type AnalyticsGroupBy = "workflow" | "task" | "agent" | "model" | "purpose" | "day";
+export type AnalyticsGroupBy =
+  "workflow" | "task" | "agent" | "model" | "purpose" | "day";
 
 /** Costs of one currency; actual, estimated and mock are never added together (ADR-0040). */
 export interface CostByCurrency {
@@ -546,7 +571,13 @@ export interface WorkspaceMetrics {
     by_status: Record<string, number>;
     failure_rate: MetricRate;
     latency: Distribution;
-    by_model: { key: string; label: string; calls: number; failure_rate: MetricRate; latency: Distribution }[];
+    by_model: {
+      key: string;
+      label: string;
+      calls: number;
+      failure_rate: MetricRate;
+      latency: Distribution;
+    }[];
   };
   attempts: {
     finished: number;
@@ -565,7 +596,10 @@ export interface WorkspaceMetrics {
     }[];
   };
   tasks: { completed: number; first_attempt: MetricRate };
-  verification: { deterministic_pass_rate: MetricRate; semantic_pass_rate: MetricRate };
+  verification: {
+    deterministic_pass_rate: MetricRate;
+    semantic_pass_rate: MetricRate;
+  };
   tools: {
     calls: number;
     by_status: Record<string, number>;
@@ -581,7 +615,12 @@ export interface WorkspaceMetrics {
       duration: Distribution;
     }[];
   };
-  workflows: { finished: number; by_status: Record<string, number>; in_flight: number; duration: Distribution };
+  workflows: {
+    finished: number;
+    by_status: Record<string, number>;
+    in_flight: number;
+    duration: Distribution;
+  };
 }
 
 // --- execution report (ADR-0042) --------------------------------------------------------
@@ -663,7 +702,11 @@ export interface WorkflowReport {
     escalations: number;
     expired_requests: number;
     failed_background_jobs: number;
-    pauses: { at: IsoDateTime; pause_reason: string | null; actor: string | null }[];
+    pauses: {
+      at: IsoDateTime;
+      pause_reason: string | null;
+      actor: string | null;
+    }[];
   };
   metrics: {
     tasks: number;
@@ -675,7 +718,13 @@ export interface WorkflowReport {
     elapsed_seconds: number | null;
   };
   costs: WorkflowCosts;
-  usage: { workflow_id: Uuid; totals: UsageTotals; by_task: BreakdownRow[]; by_agent: BreakdownRow[]; by_model: BreakdownRow[] };
+  usage: {
+    workflow_id: Uuid;
+    totals: UsageTotals;
+    by_task: BreakdownRow[];
+    by_agent: BreakdownRow[];
+    by_model: BreakdownRow[];
+  };
   /** The workflow's prompt analysis, when one is ready (ADR-0014). */
   requirements: PromptAnalysis | null;
 }
@@ -754,7 +803,9 @@ export interface TaskInput {
   depends_on: Uuid[];
 }
 
-export type TaskUpdate = Partial<Omit<TaskInput, "depends_on">> & { revision: number };
+export type TaskUpdate = Partial<Omit<TaskInput, "depends_on">> & {
+  revision: number;
+};
 
 export interface WorkflowEvent {
   id: Uuid;
@@ -839,7 +890,12 @@ export interface EvaluationFindings {
   schema_version: 1;
   objective: EvaluationVerdict;
   objective_reason: string;
-  criteria: { criterion_id: string; verdict: EvaluationVerdict; evidence: string; reason: string }[];
+  criteria: {
+    criterion_id: string;
+    verdict: EvaluationVerdict;
+    evidence: string;
+    reason: string;
+  }[];
   complete: boolean;
   consistent: boolean;
   assumptions_explicit: boolean;
@@ -904,7 +960,8 @@ export const PROJECT_PHASES = [
 ] as const;
 export type ProjectPhase = (typeof PROJECT_PHASES)[number];
 
-export type MilestoneState = "not_applicable" | "pending" | "running" | "passed" | "failed" | "ready";
+export type MilestoneState =
+  "not_applicable" | "pending" | "running" | "passed" | "failed" | "ready";
 export type EstimateConfidence = "none" | "low" | "medium" | "high";
 
 /** Weighted, verified-only progress and a time-remaining range (ADR-0053). */
@@ -912,7 +969,13 @@ export interface ProjectProgress {
   phase: ProjectPhase;
   percent: number;
   explanation: string;
-  tasks: { total: number; completed: number; in_progress: number; waiting: number; needs_attention: number };
+  tasks: {
+    total: number;
+    completed: number;
+    in_progress: number;
+    waiting: number;
+    needs_attention: number;
+  };
   completed_weight: number;
   total_weight: number;
   integration: MilestoneState;
@@ -941,6 +1004,8 @@ export interface IntegrationCheck {
   preview_artifact_id?: Uuid | null;
   // Web projects (ADR-0062): how many planned user flows that check ran.
   ui_flows?: number | null;
+  // Web projects (ADR-0074): the screenshot at the end of each flow, by position (null: none).
+  flow_preview_artifact_ids?: (Uuid | null)[] | null;
 }
 
 export interface IntegrationRun {

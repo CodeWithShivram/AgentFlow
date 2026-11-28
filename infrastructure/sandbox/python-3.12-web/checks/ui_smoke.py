@@ -91,16 +91,16 @@ def pick(page: object, matches: object) -> object:
     return in_dialog.first if in_dialog.count() else visible.first
 
 
-def run_flow(browser: object, flow: dict, watch: object) -> list[str]:
+def run_flow(browser: object, flow: dict, watch: object, number: int = 0) -> list[str]:
     """Runs one planned flow on a fresh page; returns its problems (the first failing step)."""
     page = browser.new_page(viewport={"width": 1280, "height": 800})  # type: ignore[attr-defined]
     watch(page)  # type: ignore[operator]
     name = str(flow.get("name", "flow"))[:100]
     try:
         page.goto(f"{BASE}/", wait_until="networkidle", timeout=20_000)
-        for number, step in enumerate(flow.get("steps", []), start=1):
+        for step_number, step in enumerate(flow.get("steps", []), start=1):
             action, target = step.get("action"), str(step.get("target", ""))
-            where = f"static/index.html: UI flow '{name}' step {number} ({action} '{target}')"
+            where = f"static/index.html: UI flow '{name}' step {step_number} ({action} '{target}')"
             try:
                 if action == "click":
                     # Anything a person clicks: buttons and links by their name, and checkboxes,
@@ -149,6 +149,12 @@ def run_flow(browser: object, flow: dict, watch: object) -> list[str]:
                 return [f"{where}: {missing.get(str(action), 'step failed')}"]
         return []
     finally:
+        # What the page showed at the end of the flow (or where it stopped), for people.
+        if number:
+            try:
+                page.screenshot(path=str(ROOT / ".agentflow" / f"flow-{number}.png"))
+            except Exception:  # noqa: BLE001 (a missing picture never changes the result)
+                pass
         page.close()
 
 
@@ -252,8 +258,8 @@ def main() -> int:
             page.screenshot(path=str(SCREENSHOT), full_page=True)
             page.close()
             flows = json.loads(FLOWS.read_text(encoding="utf-8")) if FLOWS.is_file() else []
-            for flow in flows:
-                problems.extend(run_flow(browser, flow, watch))
+            for number, flow in enumerate(flows, start=1):
+                problems.extend(run_flow(browser, flow, watch, number))
             ran = len(flows)
             browser.close()
     finally:

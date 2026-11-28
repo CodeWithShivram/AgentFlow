@@ -444,6 +444,8 @@ Describe software in one prompt and AgentFlow plans it, builds it with agents, c
 
 On a completed project, **Re-run checks** holds it to today's check rules without changing it ([ADR-0068](docs/ADR/0068-integration-rechecks.md)). Change projects' packages list the files they added, changed and removed ([ADR-0069](docs/ADR/0069-version-changes.md)). The planned user flows can be edited before the build runs ([ADR-0070](docs/ADR/0070-editing-planned-flows.md)). `scripts/live-smoke.ps1` builds one real project end to end and prints its outcome, fix rounds and token use ([ADR-0071](docs/ADR/0071-live-smoke-test.md)).
 
+The Projects list has search and a status filter, and **Duplicate** starts a new project from another's prompt; the project page can notify you when a build finishes ([ADR-0073](docs/ADR/0073-everyday-project-ui.md)). Web projects show a screenshot after each user flow ([ADR-0074](docs/ADR/0074-flow-screenshots.md)).
+
 The project page shows the phase, progress weighted by effort (only verified work counts), a time-remaining range with a confidence level, task and integration status, and the downloads ([ADR-0053](docs/ADR/0053-project-progress-and-ux.md)).
 
 **Additional requirements:**

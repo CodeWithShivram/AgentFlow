@@ -2,8 +2,24 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.27 — Starters for data apps and CLIs (Phase 9 complete since 9.8)
+- Last completed step: 9.31 — Sandbox leftover sweep (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Steps 9.28–9.31 — search, duplicate, notifications, flow screenshots, leftover sweep (2026-11-28)
+- **9.28 (ADR-0073):**
+  - The workflow list takes `q` (prompt or project name, case-insensitive, `%`, `_` and `\` literal, max 200 characters).
+  - The Projects list has a debounced search box and a status selector, both in the URL; any change returns to page 1; "No matching projects" when filtered.
+  - **Duplicate** opens New project with `?from=<id>` and pre-fills the prompt.
+- **9.29 (ADR-0073):** **Notify me when it's done** asks permission. The page notifies once when a background project page's phase becomes COMPLETED, FAILED or NEEDS_ATTENTION (Notification API only).
+- **9.30 (ADR-0074):** `ui_smoke.py` saves `.agentflow/flow-<n>.png` after each flow. The integration job stores them as UI_PREVIEW artifacts and links `flow_preview_artifact_ids`; the project page shows a captioned strip. Bug found while building: the step loop reused `number`, so a three-step flow saved `flow-3.png`; fixed, and a sandbox test checks the stored name.
+- **9.31 (ADR-0075):** `sweep_leftovers` in the hourly cleanup removes `agentflow-sbx-` containers and `agentflow-sbx-*`/`agentflow-pkg-*` temp folders older than 2 h, nothing else; without Docker it sweeps only folders.
+- **Tests:**
+  - Backend: search, including literal `%`/`_` and the length limit; flow screenshots stored and linked (sandbox); sweep unit tests (old vs new, foreign names, Docker down).
+  - Frontend: list filters from and to the URL; duplicate pre-fill; notifications (background only, once, permission); the flow strip.
+- **Checks:**
+  - Backend gate alone: **1413 passed, 2 skipped** (10 min).
+  - Frontend: lint, typecheck, `npm test` **225/225**, and `npm run build` passed.
+- **Not done:** real Gemini prices. The rules forbid inventing or fetching prices, so they need the owner's numbers.
 
 ## Step 9.27 — starters for data apps and command-line tools (ADR-0072, 2026-11-28)
 - **Why:** the second smoke run's first gate failed on `sqlite3.OperationalError: no such table`. Generated tests used `TestClient(app)` without `with`, so the app's startup never created the tables.

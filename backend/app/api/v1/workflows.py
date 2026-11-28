@@ -171,6 +171,7 @@ async def list_workflows(
     status_filter: Annotated[WorkflowStatus | None, Query(alias="status")] = None,
     kind: WorkflowKind | None = None,
     base_workflow_id: uuid.UUID | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> Page[WorkflowResponse]:
@@ -183,6 +184,7 @@ async def list_workflows(
         offset=offset,
         kind=kind,
         base_workflow_id=base_workflow_id,
+        search=q,
     )
     items = [service.workflow_response(w) for w in workflows]
     return Page(items=items, total=total, limit=limit, offset=offset)

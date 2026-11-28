@@ -4,13 +4,19 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PackageIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Pagination } from "@/components/common/pagination";
 import { RelativeTime } from "@/components/common/relative-time";
-import { EmptyState, ErrorState, ListSkeleton } from "@/components/common/states";
+import {
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+} from "@/components/common/states";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -20,6 +26,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api } from "@/lib/api";
+import { WORKFLOW_STATUSES, type WorkflowStatus } from "@/lib/api/types";
+import { humanize } from "@/lib/format";
 import { workspacePath } from "@/lib/navigation";
 import { useCan, useWorkspace } from "@/lib/workspace";
 
@@ -40,16 +48,47 @@ export function ProjectsListView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const offset = parseOffset(params.get("offset"));
+  const search = (params.get("q") ?? "").slice(0, 200);
+  const statusParam = params.get("status") ?? "";
+  const status = (WORKFLOW_STATUSES as readonly string[]).includes(statusParam)
+    ? (statusParam as WorkflowStatus)
+    : undefined;
+  const filters = {
+    kind: "SOFTWARE_PROJECT" as const,
+    offset,
+    limit: PAGE_SIZE,
+    ...(search ? { q: search } : {}),
+    ...(status ? { status } : {}),
+  };
 
   const query = useQuery({
-    queryKey: ["workflows", workspace.id, "list", { kind: "SOFTWARE_PROJECT", offset, limit: PAGE_SIZE }],
-    queryFn: () => api.workflows.list(workspace.id, { kind: "SOFTWARE_PROJECT", offset, limit: PAGE_SIZE }),
+    queryKey: ["workflows", workspace.id, "list", filters],
+    queryFn: () => api.workflows.list(workspace.id, filters),
     placeholderData: keepPreviousData,
   });
 
-  const setOffset = (next: number) => {
-    router.replace(next ? `${pathname}?offset=${next}` : pathname, { scroll: false });
+  // Filters live in the URL, so they survive reloads and can be shared; a change starts at page 1.
+  const navigate = (changes: Record<string, string | number | undefined>) => {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === undefined || value === "" || value === 0) next.delete(key);
+      else next.set(key, String(value));
+    }
+    const text = next.toString();
+    router.replace(text ? `${pathname}?${text}` : pathname, { scroll: false });
   };
+  const setOffset = (next: number) => navigate({ offset: next });
+  const [draft, setDraft] = useState(search);
+  useEffect(() => {
+    if (draft.trim() === search) return;
+    const timer = setTimeout(
+      () => navigate({ q: draft.trim(), offset: undefined }),
+      300,
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigate is rebuilt each render
+  }, [draft, search]);
+  const filtered = Boolean(search || status);
 
   const newButton = canCreate ? (
     <Button asChild>
@@ -68,10 +107,61 @@ export function ProjectsListView() {
         actions={newButton}
       />
 
+      <div className="flex flex-wrap items-end gap-3" role="search">
+        <div className="min-w-56 flex-1">
+          <label
+            htmlFor="project-search"
+            className="mb-1 block text-sm font-medium"
+          >
+            Search
+          </label>
+          <Input
+            id="project-search"
+            type="search"
+            value={draft}
+            maxLength={200}
+            placeholder="Words in the prompt or project name"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="project-status"
+            className="mb-1 block text-sm font-medium"
+          >
+            Status
+          </label>
+          <select
+            id="project-status"
+            className="h-9 rounded-md border bg-background px-2 text-sm"
+            value={status ?? ""}
+            onChange={(event) =>
+              navigate({
+                status: event.target.value || undefined,
+                offset: undefined,
+              })
+            }
+          >
+            <option value="">Any status</option>
+            {WORKFLOW_STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {humanize(value)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {query.isPending ? (
         <ListSkeleton label="Loading projects" />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : query.data.items.length === 0 && filtered ? (
+        <EmptyState
+          icon={<PackageIcon className="size-8" />}
+          title="No matching projects"
+          description="No project matches this search and status."
+        />
       ) : query.data.items.length === 0 ? (
         <EmptyState
           icon={<PackageIcon className="size-8" />}
@@ -91,7 +181,9 @@ export function ProjectsListView() {
                 <TableRow>
                   <TableHead>Project</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="hidden sm:table-cell">Created</TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    Created
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody aria-busy={query.isFetching}>

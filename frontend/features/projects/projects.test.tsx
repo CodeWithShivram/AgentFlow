@@ -31,10 +31,11 @@ import { ProjectsListView } from "./projects-list-view";
 import { latestPreview, UiPreview } from "./ui-preview";
 
 const router = { replace: vi.fn(), push: vi.fn() };
+const search = { params: new URLSearchParams() };
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
   usePathname: () => "/w/ws-1/projects",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => search.params,
   useParams: () => ({ workspaceId: "ws-1", projectId: "wf-1" }),
 }));
 
@@ -130,6 +131,7 @@ function pkg(extra: Partial<ProjectPackage> = {}): ProjectPackage {
 beforeEach(() => {
   router.replace.mockReset();
   router.push.mockReset();
+  search.params = new URLSearchParams();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -366,6 +368,20 @@ describe("ProjectCreateView", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("starts from another project's prompt when duplicating", async () => {
+    search.params = new URLSearchParams("from=wf-1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(200, WORKFLOW)),
+    );
+    renderWith(<ProjectCreateView />);
+    await waitFor(() =>
+      expect(screen.getByLabelText("What should it build?")).toHaveValue(
+        WORKFLOW.prompt,
+      ),
+    );
+  });
+
   it("creates a SOFTWARE_PROJECT with an idempotency key and opens the project", async () => {
     const fetchMock = vi.fn<
       (url: string, init: RequestInit) => Promise<Response>
@@ -408,6 +424,38 @@ describe("ProjectCreateView", () => {
 });
 
 describe("ProjectsListView", () => {
+  it("filters by the search and status in the URL and updates them", async () => {
+    search.params = new URLSearchParams("q=shop&status=COMPLETED");
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
+      json(200, { items: [], total: 0, limit: 20, offset: 0 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderWith(<ProjectsListView />);
+    expect(await screen.findByText("No matching projects")).toBeInTheDocument();
+    const url = new URL(String(fetchMock.mock.calls[0]![0]));
+    expect(url.searchParams.get("q")).toBe("shop");
+    expect(url.searchParams.get("status")).toBe("COMPLETED");
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
+      "shop",
+    );
+
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Status" }),
+      "RUNNING",
+    );
+    expect(router.replace).toHaveBeenLastCalledWith(
+      "/w/ws-1/projects?q=shop&status=RUNNING",
+      { scroll: false },
+    );
+    await userEvent.clear(screen.getByRole("searchbox", { name: "Search" }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenLastCalledWith(
+        "/w/ws-1/projects?status=COMPLETED",
+        { scroll: false },
+      ),
+    );
+  });
+
   it("lists only software projects and invites creating the first one", async () => {
     const empty: Page<Workflow> = { items: [], total: 0, limit: 20, offset: 0 };
     const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
@@ -733,5 +781,37 @@ describe("UiPreview", () => {
       "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/img-2/download",
     );
     expect(screen.getByText(/UI checks did not pass yet/)).toBeInTheDocument();
+  });
+
+  it("shows the page after each user flow, captioned with the flow's name", () => {
+    const withFlows = run("r-3", "img-3");
+    withFlows.checks[1] = {
+      ...withFlows.checks[1],
+      flow_preview_artifact_ids: ["f-1", null],
+    } as never;
+    renderWith(
+      <UiPreview
+        workflowId="wf-1"
+        runs={[withFlows]}
+        flows={[
+          { name: "Buy a book", steps: [{ action: "click", target: "Buy" }] },
+          {
+            name: "Search",
+            steps: [{ action: "fill", target: "Search", value: "x" }],
+          },
+        ]}
+      />,
+    );
+    const strip = screen.getByRole("list", { name: "After each user flow" });
+    expect(
+      within(strip).getByRole("img", {
+        name: 'The page after the user flow "Buy a book"',
+      }),
+    ).toHaveAttribute(
+      "src",
+      "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/f-1/download",
+    );
+    expect(within(strip).getAllByRole("img")).toHaveLength(1);
+    expect(within(strip).getByText("After: Buy a book")).toBeInTheDocument();
   });
 });

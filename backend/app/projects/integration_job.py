@@ -83,6 +83,8 @@ class IntegrationOutcome:
     error_code: str | None
     # Web profiles (ADR-0057): the page screenshot the preview check left, if any.
     preview: bytes | None = None
+    # Web profiles (ADR-0074): the screenshot at the end of each planned flow, by position.
+    flow_previews: list[bytes | None] = field(default_factory=list)
 
 
 def _lock(session: Session, workspace_id: uuid.UUID, workflow_id: uuid.UUID) -> Workflow | None:
@@ -274,9 +276,11 @@ def execute(sandbox: DockerSandbox, job: IntegrationJob) -> IntegrationOutcome:
     profile = PROFILES[job.stack_profile]
     checks: list[dict[str, Any]] = []
     preview: bytes | None = None
+    flow_previews: list[bytes | None] = []
+    flow_paths = [f".agentflow/flow-{n}.png" for n in range(1, len(job.ui_flows) + 1)]
     for name, command in profile.checks:
         browser = profile.preview is not None and profile.preview[0] == name
-        collect = [profile.preview[1]] if browser and profile.preview else []
+        collect = [profile.preview[1], *flow_paths] if browser and profile.preview else []
         inputs = (
             {UI_FLOWS_INPUT: json.dumps(job.ui_flows).encode()} if browser and job.ui_flows else {}
         )
@@ -299,9 +303,15 @@ def execute(sandbox: DockerSandbox, job: IntegrationJob) -> IntegrationOutcome:
         )
         if collect and collect[0] in result.files:
             preview = result.files[collect[0]]
-    if all(check["outcome"] == "passed" for check in checks):
-        return IntegrationOutcome(IntegrationStatus.PASSED, checks, None, preview)
-    return IntegrationOutcome(IntegrationStatus.FAILED, checks, "CHECKS_FAILED", preview)
+        if browser:
+            flow_previews = [result.files.get(path) for path in flow_paths]
+    status = (
+        IntegrationStatus.PASSED
+        if all(check["outcome"] == "passed" for check in checks)
+        else IntegrationStatus.FAILED
+    )
+    code = None if status == IntegrationStatus.PASSED else "CHECKS_FAILED"
+    return IntegrationOutcome(status, checks, code, preview, flow_previews)
 
 
 def finish(
@@ -369,10 +379,30 @@ def _with_preview(
     """Stores a web project's page screenshot as a UI_PREVIEW artifact (ADR-0057) and links it
     from its check. Without storage or a screenshot, the checks are returned unchanged."""
     checks = [dict(check) for check in outcome.checks]
-    if storage is None or not outcome.preview:
-        return checks
     profile = PROFILES[integration.stack_profile]
-    if profile.preview is None:
+    if storage is None or profile.preview is None:
+        return checks
+    # ADR-0074: one picture per planned flow (None where the flow left none), on the same check.
+    flow_ids: list[str | None] = []
+    for number, image in enumerate(outcome.flow_previews, start=1):
+        stored = None
+        if image:
+            try:
+                stored = store_artifact(
+                    session, storage,
+                    workspace_id=workflow.workspace_id, workflow_id=workflow.id,
+                    kind=ArtifactKind.UI_PREVIEW,
+                    filename=f"ui-flow-{number}-{integration.head_sha[:8]}.png",
+                    source=io.BytesIO(image),
+                )  # fmt: skip
+            except ArtifactStorageError:
+                stored = None
+        flow_ids.append(str(stored.id) if stored is not None else None)
+    if any(flow_ids):
+        for check in checks:
+            if check.get("name") == profile.preview[0]:
+                check["flow_preview_artifact_ids"] = flow_ids
+    if not outcome.preview:
         return checks
     try:
         artifact = store_artifact(

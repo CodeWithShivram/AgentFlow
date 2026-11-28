@@ -178,3 +178,28 @@ def test_the_purge_removes_the_workspace_and_stored_files(
         artifact = s.get(Artifact, stored.id)
         assert artifact is not None and artifact.status == ArtifactStatus.DELETED
         assert artifact.deleted_at is not None
+
+
+def test_projects_can_be_searched_by_prompt_or_name(
+    new_client: Any, admin_factory: Factory
+) -> None:
+    # Step 9.28 (ADR-0073): words in the prompt or the project name, literally.
+    owner, base, shop = _owner_with_project(new_client, prompt="Build a book SHOP.")
+    other = owner.post(
+        base, json={"prompt": "Build a 100% fast CLI", "kind": "SOFTWARE_PROJECT"},
+        headers=csrf(owner),
+    ).json()  # fmt: skip
+    with session_scope(admin_factory) as s:
+        row = s.get(Workflow, uuid.UUID(other["id"]))
+        assert row is not None
+        row.project_spec = {"name": "speedy", "stack_profile": "python-3.12", "architecture": "a"}
+        s.commit()
+
+    def found(q: str) -> list[str]:
+        return [w["id"] for w in owner.get(base, params={"q": q}).json()["items"]]
+
+    assert found("shop") == [shop["id"]]
+    assert found("SPEEDY") == [other["id"]]
+    assert found("100%") == [other["id"]] and found("%") == [other["id"]]
+    assert found("_") == [] and found("nothing like this") == []
+    assert owner.get(base, params={"q": "x" * 201}).status_code == 422

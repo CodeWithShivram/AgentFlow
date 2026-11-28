@@ -26,6 +26,8 @@ import { latestPreview, UiPreview } from "./ui-preview";
 import { PACKAGEABLE_STATUSES, projectName } from "./phase";
 import { PhaseBadge, ProgressSummary } from "./project-progress";
 import { ProjectTasks } from "./project-tasks";
+import { DuplicateAction } from "./duplicate-action";
+import { NotifyButton, useBuildNotification } from "./notify";
 import { EditablePlannedFlows } from "./flow-editor";
 import { ProjectVersions } from "./project-extras";
 import { RecheckAction } from "./recheck-action";
@@ -39,6 +41,10 @@ export function ProjectDetailView() {
   const canChange = useCan("MEMBER");
   const { workflow, progress, tasks, integrations, packages, live, refresh } =
     useProject(workspace.id, projectId);
+  useBuildNotification(
+    workflow.data ? projectName(workflow.data) : "project",
+    progress.data?.phase,
+  );
 
   if (workflow.isPending) return <PageSkeleton />;
   if (workflow.isError)
@@ -89,6 +95,10 @@ export function ProjectDetailView() {
               Plan & controls
             </Link>
           </Button>
+          {canChange ? (
+            <DuplicateAction workspaceId={workspace.id} workflowId={wf.id} />
+          ) : null}
+          <NotifyButton />
           {isAdmin ? (
             <DeleteWorkflowAction workflow={wf} noun="project" />
           ) : null}
@@ -195,7 +205,11 @@ export function ProjectDetailView() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <UiPreview workflowId={wf.id} runs={integrations.data} />
+            <UiPreview
+              workflowId={wf.id}
+              runs={integrations.data}
+              flows={wf.project_spec?.ui_flows ?? []}
+            />
           </CardContent>
         </Card>
       ) : null}

@@ -259,6 +259,9 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   while PAUSED/BLOCKED; records `PROJECT_FLOWS_UPDATED`.
 - Starter files cover web data apps (lifespan tables; tests `with TestClient(app) as client:`) and CLIs
   (`src/<package>/__main__.py` `main(argv)`); `starters_for` fills `<package>` in paths and content (ADR-0072).
+- Flow screenshots (ADR-0074): `.agentflow/flow-<n>.png` per flow, stored as UI_PREVIEW and linked as
+  `flow_preview_artifact_ids` on the browser check. Sandbox leftovers older than 2 h (`agentflow-sbx-*` containers,
+  `agentflow-sbx-*`/`agentflow-pkg-*` temp folders) are swept by the hourly cleanup (ADR-0075).
 - Workflow events are append-only.
 
 ## Security

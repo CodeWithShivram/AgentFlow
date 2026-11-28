@@ -1,14 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { controlProps, FormError, FormField } from "@/components/common/form-field";
+import {
+  controlProps,
+  FormError,
+  FormField,
+} from "@/components/common/form-field";
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/states";
 import { Button } from "@/components/ui/button";
@@ -53,16 +57,34 @@ export function ProjectCreateView() {
     resolver: zodResolver(workflowSchema),
     defaultValues: workflowFormDefaults,
   });
+  // "Duplicate" on a project page opens this form with ?from=<project id>: start from its prompt.
+  const fromId = useSearchParams().get("from");
+  const source = useQuery({
+    queryKey: ["workflows", workspace.id, "detail", fromId ?? "none"],
+    queryFn: () => api.workflows.get(workspace.id, fromId!),
+    enabled: Boolean(fromId),
+  });
+  const sourcePrompt = source.data?.prompt;
+  useEffect(() => {
+    if (sourcePrompt && !form.getValues("prompt"))
+      form.setValue("prompt", sourcePrompt);
+  }, [sourcePrompt, form]);
   const { errors } = form.formState;
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const create = useMutation({
     mutationFn: (values: WorkflowFormValues) => {
       const input = toProjectInput(values);
-      return api.workflows.create(workspace.id, input, idempotencyKeyFor(input));
+      return api.workflows.create(
+        workspace.id,
+        input,
+        idempotencyKeyFor(input),
+      );
     },
     onSuccess: (workflow) => {
-      void queryClient.invalidateQueries({ queryKey: ["workflows", workspace.id] });
+      void queryClient.invalidateQueries({
+        queryKey: ["workflows", workspace.id],
+      });
       toast.success("Project created");
       router.push(workspacePath(workspace.id, `projects/${workflow.id}`));
     },
@@ -79,8 +101,14 @@ export function ProjectCreateView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="New project" description="Describe the software you want." />
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground" aria-label="What happens next">
+      <PageHeader
+        title="New project"
+        description="Describe the software you want."
+      />
+      <ol
+        className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground"
+        aria-label="What happens next"
+      >
         {STEPS.map((step) => (
           <li key={step}>{step}</li>
         ))}
@@ -94,11 +122,14 @@ export function ProjectCreateView() {
               (values) => create.mutate(values),
               // A settings error must not hide inside the collapsed section.
               (invalid) => {
-                if (Object.keys(invalid).some((field) => field !== "prompt")) setAdvancedOpen(true);
+                if (Object.keys(invalid).some((field) => field !== "prompt"))
+                  setAdvancedOpen(true);
               },
             )}
           >
-            <FormError message={create.isError ? describeError(create.error) : null} />
+            <FormError
+              message={create.isError ? describeError(create.error) : null}
+            />
             <FormField
               id="prompt"
               label="What should it build?"
@@ -117,18 +148,26 @@ export function ProjectCreateView() {
               open={advancedOpen}
               onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
             >
-              <summary className="cursor-pointer text-sm font-medium">Advanced settings</summary>
+              <summary className="cursor-pointer text-sm font-medium">
+                Advanced settings
+              </summary>
               <div className="pt-4">
                 <WorkflowSettingsFields form={form} />
               </div>
             </details>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={create.isPending} aria-busy={create.isPending}>
+              <Button
+                type="submit"
+                disabled={create.isPending}
+                aria-busy={create.isPending}
+              >
                 {create.isPending ? "Creating…" : "Create project"}
               </Button>
               <Button variant="outline" asChild>
-                <Link href={workspacePath(workspace.id, "projects")}>Cancel</Link>
+                <Link href={workspacePath(workspace.id, "projects")}>
+                  Cancel
+                </Link>
               </Button>
             </div>
           </form>

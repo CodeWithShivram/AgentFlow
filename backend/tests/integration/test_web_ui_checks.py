@@ -6,6 +6,7 @@ Needs Docker and the image from `scripts/sandbox.ps1 build`; skipped otherwise (
 """
 
 import json
+import uuid
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -146,6 +147,11 @@ def test_the_page_is_stored_as_a_ui_preview_and_packaged(
         ui = run.checks[-1]
         assert "1 planned user flow(s) passed" in ui["output"]  # ADR-0062
         assert ui["ui_flows"] == 1  # shown as "Verified: 4 checks passed · 1 user flow"
+        # ADR-0074: a picture at the end of each planned flow, stored and linked by position.
+        (flow_shot_id,) = ui["flow_preview_artifact_ids"]
+        flow_shot = s.get(Artifact, uuid.UUID(flow_shot_id))
+        assert flow_shot is not None and flow_shot.kind == ArtifactKind.UI_PREVIEW
+        assert flow_shot.filename.startswith("ui-flow-1-")
         artifact = s.get(Artifact, ui["preview_artifact_id"])
         assert artifact is not None and artifact.kind == ArtifactKind.UI_PREVIEW
         assert artifact.media_type == "image/png" and artifact.size_bytes > 1000

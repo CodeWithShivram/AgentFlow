@@ -174,6 +174,8 @@ export function createEndpoints(client: ApiClient) {
           status?: WorkflowStatus;
           kind?: WorkflowKind;
           base_workflow_id?: Uuid;
+          /** Words in the prompt or project name (Step 9.28). */
+          q?: string;
         } = {},
       ) =>
         client.get<Page<Workflow>>(`${ws(workspaceId)}/workflows`, {
