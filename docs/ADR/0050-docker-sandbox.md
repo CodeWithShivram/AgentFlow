@@ -55,3 +55,9 @@
 - **Docker becomes a runtime requirement** for verified software deliverables. Without it, projects can still be planned and built (proposals and workspace) but never marked verified.
 - **Image size.** Images are 260–450 MB locally, built once per machine. CI must build them before running the sandbox tests, which skip without the images.
 - **Integration.** Step 9.5 wires the runner into verification (per-task checks) and the project integration gate.
+
+## Amendment (2026-11-28): a cheaper Docker probe
+- **Problem.** Before every run, `ensure_image` asked `docker info`, which also starts every Docker CLI plugin. It took about **7 s on an idle machine** (`docker version`: about 1.5 s), so about 28 s per four-check integration. Under load it exceeded the 30 s timeout, and checks were reported `DOCKER_UNAVAILABLE` (not run, the project blocked) while Docker was fine.
+- **Change.** The probe is `docker version --format {{.Server.Version}}`. There is still one probe before every run, so a Docker that goes away mid-integration still means "not run", never a misleading check result.
+- **Effect.** `test_web_ui_checks.py` went from 287 s to 81 s.
+- **Diagnosability.** Git failures in project workspaces now log the Git subcommand, exit code and Git's own message (`agentflow.projects.workspace`), and the apply log carries the error code. A `GIT_FAILED` seen once under load in the full suite could not be reproduced (720 parallel applies, also next to 12 busy containers), so the next one will name its cause.

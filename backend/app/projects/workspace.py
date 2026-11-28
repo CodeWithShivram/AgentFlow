@@ -17,6 +17,7 @@ Safety rules:
 """
 
 import hashlib
+import logging
 import os
 import re
 import shutil
@@ -36,6 +37,7 @@ GIT_TIMEOUT_SECONDS = 60
 MAX_FILE_BYTES = 200_000
 # Git reads these from the work tree; the platform never lets a project define them.
 _GIT_CONTROL_NAMES = frozenset({".git", ".gitattributes", ".gitmodules"})
+logger = logging.getLogger("agentflow.projects.workspace")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -128,9 +130,23 @@ class ProjectWorkspaces:
                 timeout=GIT_TIMEOUT_SECONDS,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except (OSError, subprocess.TimeoutExpired) as error:
+            logger.warning(
+                "git command did not complete",
+                extra={"git_command": args[0] if args else "", "error": type(error).__name__},
+            )
             raise WorkspaceError("GIT_FAILED") from None
         if completed.returncode != 0:
+            # Git's own message (paths in the platform's workspace, no file contents) is what
+            # tells a lock or permission problem from a real one.
+            logger.warning(
+                "git command failed",
+                extra={
+                    "git_command": args[0] if args else "",
+                    "exit_code": completed.returncode,
+                    "stderr": (completed.stderr or "").strip()[-300:],
+                },
+            )
             raise WorkspaceError("GIT_FAILED")
         return completed.stdout.strip()
 

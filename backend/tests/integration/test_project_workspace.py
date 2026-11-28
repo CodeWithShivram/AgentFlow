@@ -150,9 +150,11 @@ def _run_task(admin: Factory, worker: Factory, graph: Graph, index: int) -> runn
 
 
 def _apply(worker: Factory, workspaces: ProjectWorkspaces, event: OutboxEvent) -> str:
+    """The apply job's outcome; a failure carries its stored error code ("failed:GIT_FAILED"),
+    so an unexpected failure says why in the assertion."""
     assert event.task_id is not None
     with session_scope(worker) as s:
-        return apply_job.run(
+        outcome = apply_job.run(
             s,
             workspaces,
             event_id=event.id,
@@ -160,6 +162,16 @@ def _apply(worker: Factory, workspaces: ProjectWorkspaces, event: OutboxEvent) -
             workflow_id=uuid.UUID(event.payload["workflow_id"]),
             task_id=event.task_id,
         )
+    if outcome != "failed":
+        return outcome
+    with session_scope(worker) as s:
+        code = s.scalars(
+            select(WorkspaceApplication.error_code)
+            .where(WorkspaceApplication.task_id == event.task_id)
+            .order_by(WorkspaceApplication.created_at.desc())
+            .limit(1)
+        ).one()
+    return f"failed:{code}"
 
 
 def test_accepted_tasks_are_applied_to_the_workspace_once_each(
@@ -219,7 +231,7 @@ def test_application_failures_are_recorded_with_a_code(
     (event,) = _events(admin_factory, graph, outbox.PROJECT_APPLY)
     monkeypatch.setattr("app.projects.workspace.shutil.which", lambda name: None)
 
-    assert _apply(worker_factory, ProjectWorkspaces(tmp_path / "w"), event) == "failed"
+    assert _apply(worker_factory, ProjectWorkspaces(tmp_path / "w"), event).startswith("failed:")
     with session_scope(admin_factory) as s:
         (row,) = s.scalars(select(WorkspaceApplication))
     assert (row.status, row.error_code, row.head_sha) == (

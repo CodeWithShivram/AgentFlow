@@ -160,7 +160,9 @@ class DockerSandbox:
     def ensure_image(self, image: str) -> None:
         if not _IMAGE.fullmatch(image):
             raise SandboxUnavailableError("IMAGE_REFUSED")
-        if self._quick("info", "--format", "{{.ServerVersion}}").returncode != 0:
+        # `docker version` asks the daemon in about 1.5 s; `docker info` also runs every CLI
+        # plugin and took about 7 s idle, past the timeout under load (a false DOCKER_UNAVAILABLE).
+        if self._quick("version", "--format", "{{.Server.Version}}").returncode != 0:
             raise SandboxUnavailableError("DOCKER_UNAVAILABLE")
         if self._quick("image", "inspect", image).returncode != 0:
             raise SandboxUnavailableError("IMAGE_MISSING")

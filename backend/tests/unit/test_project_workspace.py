@@ -1,6 +1,7 @@
 """Project workspaces (ADR-0049): platform-only writes under a task's scope, exact
 synchronisation, idempotent commits, and refusal of unsafe paths and links."""
 
+import logging
 import os
 import shutil
 import subprocess
@@ -150,3 +151,17 @@ def test_accepted_files_leave_out_tests_outside_the_scope() -> None:
     }
     assert set(accepted_files(submission, ["src/"])) == {"src/a.py", "src/test_local.py"}
     assert set(accepted_files(submission)) == {"src/a.py", "tests/test_a.py", "src/test_local.py"}
+
+
+def test_a_failing_git_command_logs_gits_own_message(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A GIT_FAILED apply under load could not be explained: the error text was discarded.
+    workspaces = ProjectWorkspaces(tmp_path / "w")
+    project = workspaces.ensure_repository(uuid.uuid4(), uuid.uuid4())
+    with caplog.at_level(logging.WARNING, logger="agentflow.projects.workspace"):
+        with pytest.raises(WorkspaceError, match="GIT_FAILED"):
+            workspaces._git(project, "rev-parse", "no-such-revision")
+    (record,) = [r for r in caplog.records if r.getMessage() == "git command failed"]
+    assert record.git_command == "rev-parse" and record.exit_code != 0  # type: ignore[attr-defined]
+    assert "no-such-revision" in record.stderr  # type: ignore[attr-defined]

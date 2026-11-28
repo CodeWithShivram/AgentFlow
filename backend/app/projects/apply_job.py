@@ -158,6 +158,11 @@ def run(
     outcome = application.status.value.lower()
     logger.info(
         "workspace apply finished",
-        extra={"workflow_id": str(workflow.id), "task_id": str(task.id), "outcome": outcome},
+        extra={
+            "workflow_id": str(workflow.id),
+            "task_id": str(task.id),
+            "outcome": outcome,
+            "error_code": application.error_code,
+        },
     )
     return outcome

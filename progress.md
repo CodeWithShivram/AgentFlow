@@ -5,6 +5,13 @@
 - Last completed step: 9.18 — One-command local stack (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
 
+## Integration test flakiness: Docker probe and Git diagnostics (ADR-0050 amendment, 2026-11-28)
+- **`DOCKER_UNAVAILABLE` and slow sandbox tests:** `docker info` (the probe before every sandbox run) takes about **7 s idle** on this machine, because it starts every Docker CLI plugin; `docker version` takes about 1.5 s. Under load the probe passed its 30 s timeout, so checks were reported not run. The probe is now `docker version`, still run before every run (fail-closed is unchanged).
+  - `test_web_ui_checks.py`: 287 s → 81 s.
+  - Full gate: **1390 passed, 2 skipped in 9 min 42 s** (13–19 min before).
+- **`GIT_FAILED` apply under load (twice, full suite only):** not reproducible (16 projects × 15 rounds of parallel applies, also next to 12 CPU-heavy containers: 0 failures). So, no speculative retry; instead, Git failures now log subcommand, exit code and Git's own message, the apply log has the error code, and the test helper returns `failed:<code>`, so an unexpected failure explains itself.
+- **Tests:** a unit test for the Git failure log. The affected suites pass (workspace, sandbox, project integration).
+
 ## Fix: "Build it for me" did nothing (2026-11-28)
 - **Owner's report:** clicking Build it for me on a new kanban project did nothing; the API log shows no write request after the project was created.
 - **Cause:** the component's "page still open" flag started true and was only cleared on unmount. React's development Strict Mode (`next dev`) mounts, unmounts and mounts again, so the flag stayed false and the loop ended before its first step, silently. The unit tests did not render in Strict Mode.
