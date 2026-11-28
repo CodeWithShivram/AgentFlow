@@ -2,8 +2,19 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.20 — Model retry and fallback (Phase 9 complete since 9.8)
+- Last completed step: 9.22 — Run guide in every package (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Steps 9.21 and 9.22 — project page clarity and a run guide (ADR-0067, 2026-11-28)
+- **9.21 project page:**
+  - A **Planned user flows** card (steps in words: Click "…", Fill "…" with "…", See "…").
+  - Passed runs say **"Verified: 4 checks passed · 2 user flows"**: the browser check now stores its flow count (`ui_flows`).
+  - A **Versions** card: the previous version (with commit) and the newer change projects built from this one, via the new `base_workflow_id` filter on the workflow list. It replaces the header link.
+- **9.22 run guide:** the build report has a **Run it** section from the packaged files: web `PYTHONPATH=src uvicorn <pkg>.main:app --port 8001` (plus PowerShell and the URL), CLIs `python -m <pkg> --help`, else the README. Web READMEs are asked to use port 8001 (`software_plan/v9`).
+- **Tests:** `tests/unit/test_run_guide.py`; the list filter in `test_change_projects.py`; the flow count and Run it section in the web package test; `project-extras.test.tsx` (summary, flows, versions); the project page test updated for the Versions card.
+- **Checks:**
+  - Backend gate alone: **1398 passed, 2 skipped** (14 min 28 s).
+  - Frontend: lint, typecheck, `npm test` **214/214**, and `npm run build` passed.
 
 ## Step 9.20 — model retry and fallback (ADR-0066, 2026-11-28)
 - **Why:** Gemini's frequent 503 "high demand" forced the lite model. Agent attempts and evaluations failed on a single transient error.

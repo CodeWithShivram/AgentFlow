@@ -153,6 +153,7 @@ def build_report(
     entries: list[ManifestEntry],
     excluded: int,
     preview: bool = False,
+    run: list[str] | None = None,
 ) -> str:
     """The human-readable build report. Task titles and project text come from the plan (model
     output) and are written as plain Markdown text; check output is not included (it can be
@@ -181,6 +182,8 @@ def build_report(
     if assumptions:
         out += ["## Assumptions", "", *[f"- {line(a)}" for a in assumptions], ""]
     out += ["## Setup and checks", "", "```", *setup, "```", ""]
+    if run:
+        out += ["## Run it", "", "```", *run, "```", ""]
     out += ["## Tasks", "", "| Task | Status | Attempts | Effort |", "|---|---|---|---|"]
     out += [
         f"| {line(t['title']).replace('|', '/')} | {t['status']} | {t['attempts']} | "

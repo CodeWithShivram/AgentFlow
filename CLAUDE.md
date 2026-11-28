@@ -249,6 +249,7 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   timeouts, connection errors) is retried by the gateway: `MODEL_TRANSIENT_RETRIES` (default 1) with 2 s backoff, then
   the optional `MODEL_FALLBACK_NAME`; every attempt writes its own usage row (`MODEL_UNAVAILABLE`). LiteLLM's own
   retries stay off.
+- Run guide (ADR-0067): build reports have a "Run it" section from `package_job.run_commands` (web apps on port 8001).
 - Workflow events are append-only.
 
 ## Security

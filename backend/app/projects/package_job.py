@@ -59,6 +59,35 @@ def setup_commands(profile: StackProfile) -> list[str]:
     return [f"npm install {packages}", "npx tsc -p . --noEmit", "npx vitest run"]
 
 
+# Generated web apps run on 8001 in the guide, so they never clash with AgentFlow or another
+# local server on uvicorn's default 8000 (ADR-0067).
+RUN_PORT = 8001
+
+
+def run_commands(profile: StackProfile, paths: list[str]) -> list[str]:
+    """How to run the packaged project, from its files (shown in the build report, ADR-0067)."""
+    packages = sorted(
+        {p.split("/")[1] for p in paths if p.startswith("src/") and p.count("/") >= 2}
+    )
+    if profile.language != "python":
+        return ["# See README.md for how to run it."]
+    web = [p for p in packages if f"src/{p}/main.py" in paths]
+    if profile.preview is not None and web:
+        return [
+            f"PYTHONPATH=src uvicorn {web[0]}.main:app --port {RUN_PORT}",
+            '# Windows PowerShell: $env:PYTHONPATH = "src"; '
+            f"uvicorn {web[0]}.main:app --port {RUN_PORT}",
+            f"# then open http://localhost:{RUN_PORT}",
+        ]
+    cli = [p for p in packages if f"src/{p}/__main__.py" in paths]
+    if cli:
+        return [
+            f"PYTHONPATH=src python -m {cli[0]} --help",
+            f'# Windows PowerShell: $env:PYTHONPATH = "src"; python -m {cli[0]} --help',
+        ]
+    return ["# See README.md for how to run it."]
+
+
 def _task_summary(session: Session, workflow: Workflow) -> list[dict[str, Any]]:
     tasks = [t for t in engine.list_tasks(session, workflow) if t.removed_at is None]
     return [
@@ -164,6 +193,7 @@ def run(
                     tasks=_task_summary(session, workflow),
                     checks=checks,
                     setup=setup_commands(profile),
+                    run=run_commands(profile, [entry.path for entry in entries]),
                     entries=entries,
                     excluded=excluded,
                     preview=preview is not None,

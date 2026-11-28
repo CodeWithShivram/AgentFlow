@@ -145,6 +145,7 @@ def test_the_page_is_stored_as_a_ui_preview_and_packaged(
         assert [c["name"] for c in run.checks] == ["compile", "tests", "web", "ui"]
         ui = run.checks[-1]
         assert "1 planned user flow(s) passed" in ui["output"]  # ADR-0062
+        assert ui["ui_flows"] == 1  # shown as "Verified: 4 checks passed · 1 user flow"
         artifact = s.get(Artifact, ui["preview_artifact_id"])
         assert artifact is not None and artifact.kind == ArtifactKind.UI_PREVIEW
         assert artifact.media_type == "image/png" and artifact.size_bytes > 1000
@@ -168,6 +169,7 @@ def test_the_page_is_stored_as_a_ui_preview_and_packaged(
         assert zf.read(names[packaging.PREVIEW_NAME]) == shot.read_bytes()
         report = zf.read(names[packaging.REPORT_NAME]).decode()
     assert f"`{packaging.PREVIEW_NAME}`" in report
+    assert "PYTHONPATH=src uvicorn mock_app.main:app --port 8001" in report  # ADR-0067
 
 
 _SHOP_APP = """from fastapi import FastAPI

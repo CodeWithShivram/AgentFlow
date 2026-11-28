@@ -81,7 +81,7 @@ REPLAN_PROMPT_VERSION = "replan/v2"
 # v2: project tasks may only require the Developer's skills; v3: the schema requires the project
 # v4: the schema requires every task's file_scope and effort_points; v5: profiles carry their
 # layout conventions (live Gemini runs, ADR-0055).
-SOFTWARE_PROMPT_VERSION = "software_plan/v8"
+SOFTWARE_PROMPT_VERSION = "software_plan/v9"
 # A change to a completed project (ADR-0059).
 CHANGE_PROMPT_VERSION = "software_change/v3"
 # Workflows whose remaining work is replanned instead of planned (ADR-0033).
@@ -140,7 +140,9 @@ This is a SOFTWARE PROJECT: plan a coherent, runnable, tested source-code projec
   browser runs on the finished page: `click` a button or link by its visible name, `fill` a field
   by its label (with a `value`), `expect_text` a visible text. Flows run in order on one server
   started with the sample data; name the buttons, labels and texts the UI task must use.
-- Include tests under the profile's test folders and a README with setup, run and test steps.
+- Include tests under the profile's test folders and a README with setup, run and test steps. A
+  web app's README runs it on port 8001 (`uvicorn <package>.main:app --port 8001`), so it never
+  clashes with another local server.
 - If the application stores or lists data (products, books, tasks, ...), it ships with realistic
   sample data: about 6 to 10 records created at startup only while the store is empty (never
   touching records people add later), so the first run already shows content. Give the task
