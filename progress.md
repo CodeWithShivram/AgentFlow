@@ -2,8 +2,23 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.32 — Parallel test runs (Phase 9 complete since 9.8)
+- Last completed step: 9.33 — Server-side Build it for me (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.33 — server-side Build it for me (ADR-0077, 2026-11-28)
+- **Why:** the client-side autopilot (ADR-0063) stopped when the tab closed.
+- **Design:** a loop in the **API process**, acting as the person who started it: their row-level security, membership, role and audit. A worker version would have needed sync copies of the plan services and much wider worker privileges.
+- **What:**
+  - Migration 0042: `autopilot_user_id`, `autopilot_stop_reason`, events `AUTOPILOT_STARTED`/`AUTOPILOT_STOPPED`, and `public.autopilot_work(limit)` (SECURITY DEFINER, tenant group only; only projects whose person is still a member).
+  - Routes `POST`/`DELETE …/autopilot`.
+  - `app/services/autopilot.py`: pure `next_step`, `advance` (one step per tick through `user_transition`, `preview_plan_draft`, `confirm_plan_draft`), `tick`, `run_forever`. The lifespan task runs every `AUTOPILOT_POLL_SECONDS` (default 3; 0 in tests).
+  - An admin's autopilot approves; a member's waits for approval, then continues. It stops for failed planning, questions, plan errors and step errors; revision conflicts are retried.
+  - The frontend button starts it on the server; the page says "Building automatically. You can close this page." with **Stop**, and explains stop reasons.
+  - CI runs pytest with `-n 4`.
+- **Tests:** `test_autopilot.py` (an admin's project PENDING → RUNNING through the real API, jobs and `tick`; a member's waits until an admin approves, then starts; availability and roles; stop); `test_autopilot_steps.py` (13 step rules); frontend start, stop and stop-reason tests (Strict Mode).
+- **Checks:**
+  - Backend gate: **1429 passed, 2 skipped** (`-n 4`, 9 min under load).
+  - Frontend: lint, typecheck, `npm test`, and `npm run build` passed.
 
 ## Step 9.32 — parallel test runs (ADR-0076, 2026-11-28)
 - **pytest-xdist** (new dev dependency) with 4 workers in `scripts/check.ps1`.

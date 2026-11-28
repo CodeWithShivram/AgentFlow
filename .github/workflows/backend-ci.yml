@@ -93,4 +93,4 @@ jobs:
           docker build --tag agentflow-sandbox/python-3.12-web:1 infrastructure/sandbox/python-3.12-web
 
       - name: pytest
-        run: uv run pytest
+        run: uv run pytest -n 4

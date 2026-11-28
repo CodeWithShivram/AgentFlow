@@ -147,6 +147,9 @@ class WorkflowEventType(StrEnum):
     WORKFLOW_DELETED = "WORKFLOW_DELETED"
     # Added in Step 9.25: a person replaced a web project's planned user flows (ADR-0070).
     PROJECT_FLOWS_UPDATED = "PROJECT_FLOWS_UPDATED"
+    # Added in Step 9.33: the server-side "Build it for me" started or stopped (ADR-0077).
+    AUTOPILOT_STARTED = "AUTOPILOT_STARTED"
+    AUTOPILOT_STOPPED = "AUTOPILOT_STOPPED"
 
 
 class Workflow(Base):
@@ -259,6 +262,12 @@ class Workflow(Base):
     # latest passed integration, which the new workspace starts from.
     base_workflow_id: Mapped[uuid.UUID | None]
     base_head_sha: Mapped[str | None] = mapped_column(String(40))
+    # Server-side "Build it for me" (ADR-0077): the person it acts as while on, and why it last
+    # stopped (a fixed code, e.g. DONE, QUESTIONS).
+    autopilot_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    autopilot_stop_reason: Mapped[str | None] = mapped_column(String(32))
 
 
 class WorkflowTask(Base):

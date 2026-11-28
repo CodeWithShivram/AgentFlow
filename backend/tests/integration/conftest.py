@@ -144,6 +144,7 @@ def api_settings(migrated_database_url: URL, api_role: tuple[str, str]) -> Itera
         postgres_db=migrated_database_url.database,
         service_name=f"agentflow-it-{uuid.uuid4().hex[:8]}",
         redis_db=TEST_REDIS_DB,
+        autopilot_poll_seconds=0,  # tests drive autopilot.tick themselves (ADR-0077)
         auth_jwt_signing_keys={UNIT_JWT_KEY_ID: UNIT_JWT_KEY},
         auth_jwt_active_key_id=UNIT_JWT_KEY_ID,
         cors_allowed_origins=[ALLOWED_ORIGIN],

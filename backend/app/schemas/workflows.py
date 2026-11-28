@@ -249,6 +249,9 @@ class WorkflowResponse(BaseModel):
     # Change projects (ADR-0059): the project this one changes and the commit it starts from.
     base_workflow_id: uuid.UUID | None = None
     base_head_sha: str | None = None
+    # Server-side "Build it for me" (ADR-0077).
+    autopilot_user_id: uuid.UUID | None = None
+    autopilot_stop_reason: str | None = None
 
 
 class TaskResponse(BaseModel):

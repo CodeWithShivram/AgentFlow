@@ -57,6 +57,7 @@ from app.schemas.workflows import (
     WorkflowTransitionRequest,
 )
 from app.schemas.workspaces import Page
+from app.services import autopilot as autopilot_service
 from app.services import background_jobs
 from app.services import costs as cost_service
 from app.services import report as report_service
@@ -161,6 +162,25 @@ async def update_ui_flows(
     """Replaces a web project's planned user flows (ADR-0070): before the build runs, or while
     it is paused or blocked (resuming then re-runs the checks with them)."""
     workflow = await service.update_ui_flows(session, access, workflow_id, body)
+    return service.workflow_response(workflow)
+
+
+@router.post("/{workflow_id}/autopilot")
+async def start_autopilot(
+    workflow_id: uuid.UUID, access: Member, session: DbSession
+) -> WorkflowResponse:
+    """Server-side "Build it for me" (ADR-0077): the API plans, confirms, approves (admins only)
+    and starts this new software project as you, even with the page closed."""
+    workflow = await autopilot_service.start(session, access, workflow_id)
+    return service.workflow_response(workflow)
+
+
+@router.delete("/{workflow_id}/autopilot")
+async def stop_autopilot(
+    workflow_id: uuid.UUID, access: Member, session: DbSession
+) -> WorkflowResponse:
+    """Stops "Build it for me"; the project stays where it is."""
+    workflow = await autopilot_service.stop(session, access, workflow_id)
     return service.workflow_response(workflow)
 
 

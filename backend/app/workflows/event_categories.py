@@ -15,6 +15,8 @@ CATEGORIES: dict[E, EventCategory] = {
     E.WORKFLOW_FAILED: "status",
     E.WORKFLOW_CANCELLED: "status",
     E.WORKFLOW_DELETED: "status",
+    E.AUTOPILOT_STARTED: "status",
+    E.AUTOPILOT_STOPPED: "status",
     E.TASK_CREATED: "status",
     E.TASK_UPDATED: "status",
     E.TASK_REMOVED: "status",

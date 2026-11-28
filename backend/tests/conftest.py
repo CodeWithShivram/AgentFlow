@@ -66,6 +66,7 @@ def make_settings(**overrides: Any) -> Settings:
     listens."""
     values: dict[str, Any] = {
         "app_env": "test",
+        "autopilot_poll_seconds": 0,  # tests drive autopilot.tick themselves (ADR-0077)
         "postgres_user": "agentflow",
         "postgres_password": UNIT_PG_PASSWORD,
         "postgres_db": "agentflow",

@@ -305,6 +305,11 @@ export function createEndpoints(client: ApiClient) {
       /** Queues a package of the current state (ADMIN); PARTIAL unless it passed integration. */
       requestPackage: (workspaceId: Uuid, workflowId: Uuid) =>
         client.post<void>(`${wf(workspaceId, workflowId)}/packages`),
+      /** Server-side "Build it for me" (ADR-0077): start and stop. */
+      startAutopilot: (workspaceId: Uuid, workflowId: Uuid) =>
+        client.post<Workflow>(`${wf(workspaceId, workflowId)}/autopilot`),
+      stopAutopilot: (workspaceId: Uuid, workflowId: Uuid) =>
+        client.delete<Workflow>(`${wf(workspaceId, workflowId)}/autopilot`),
       /** Replaces a web project's planned user flows (ADR-0070); returns the workflow. */
       updateFlows: (
         workspaceId: Uuid,

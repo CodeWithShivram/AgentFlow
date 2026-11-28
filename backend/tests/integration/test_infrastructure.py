@@ -44,6 +44,7 @@ def settings() -> Settings:
         app_env="test",
         service_name=f"agentflow-it-{uuid.uuid4().hex[:8]}",
         redis_db=TEST_REDIS_DB,
+        autopilot_poll_seconds=0,
         health_check_timeout_seconds=10.0,
     )
 

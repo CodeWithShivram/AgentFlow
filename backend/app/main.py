@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,6 +21,7 @@ from app.db.session import (
     create_session_factory,
     ensure_psycopg_compatible_event_loop,
 )
+from app.services import autopilot
 
 logger = logging.getLogger("agentflow.app")
 
@@ -32,10 +35,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.redis = redis
+    autopilot_task = (
+        asyncio.create_task(
+            autopilot.run_forever(app.state.session_factory, settings.autopilot_poll_seconds)
+        )
+        if settings.autopilot_poll_seconds > 0
+        else None
+    )
     logger.info("application started")
     try:
         yield
     finally:
+        if autopilot_task is not None:
+            autopilot_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await autopilot_task
         try:
             await redis.aclose()
         finally:

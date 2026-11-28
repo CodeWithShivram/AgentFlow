@@ -107,6 +107,9 @@ class Settings(BaseSettings):
     # model after a short backoff, then the optional fallback model (a LiteLLM model string).
     model_transient_retries: int = Field(default=1, ge=0, le=3)
     model_fallback_name: str | None = Field(default=None, min_length=1, max_length=200)
+    # Server-side "Build it for me" (ADR-0077): seconds between the API's autopilot passes;
+    # 0 turns the loop off (tests drive `autopilot.tick` themselves).
+    autopilot_poll_seconds: float = Field(default=3.0, ge=0, le=60)
     # --- Background execution (ADR-0010) ---
     # Celery broker: the same Redis server, separate logical database from rate limiting.
     celery_broker_redis_db: int = Field(default=1, ge=0, le=15)

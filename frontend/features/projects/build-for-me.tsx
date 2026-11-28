@@ -1,19 +1,18 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { SparklesIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SparklesIcon, SquareIcon } from "lucide-react";
+import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { workflowKeys } from "@/features/workflows/use-workflow";
 import { api } from "@/lib/api";
-import type { Workflow, WorkflowStatus, WorkspaceRole } from "@/lib/api/types";
+import type { Workflow, WorkflowStatus } from "@/lib/api/types";
 import { useActionErrors } from "@/lib/hooks/use-action-errors";
-import { roleAtLeast } from "@/lib/roles";
 import { useWorkspace } from "@/lib/workspace";
 
-/** Statuses from which "Build it for me" can take a project to RUNNING (ADR-0063). */
+/** Statuses from which "Build it for me" can take a project to RUNNING (ADR-0077). */
 export const AUTOPILOT_STATUSES: ReadonlySet<WorkflowStatus> = new Set([
   "PENDING",
   "PLANNING",
@@ -21,139 +20,101 @@ export const AUTOPILOT_STATUSES: ReadonlySet<WorkflowStatus> = new Set([
   "READY",
 ]);
 
-export type AutopilotStep =
-  | { kind: "transition"; to: WorkflowStatus; label: string }
-  | { kind: "confirm"; label: string }
-  | { kind: "start"; label: string }
-  | { kind: "wait"; label: string }
-  | { kind: "done"; label: string }
-  | { kind: "stop"; label: string };
+/** Why the server-side autopilot last stopped, for people (fixed codes from the API). */
+export const STOP_MESSAGES: Record<string, string> = {
+  DONE: "Build it for me started the build.",
+  USER: "Build it for me was stopped.",
+  QUESTIONS:
+    "Build it for me paused: the planner has questions for you. Answer them under Requests, then start it again.",
+  PLANNING_FAILED:
+    "Build it for me stopped: planning failed. Retry it from Plan & controls.",
+  PLAN_ERRORS:
+    "Build it for me stopped: the plan has errors. Review it in Plan & controls.",
+  STEP_FAILED:
+    "Build it for me stopped on an unexpected error. Continue from Plan & controls.",
+};
 
 /**
- * The next thing "Build it for me" does for a project in this state: the same steps a person takes
- * on Plan & controls, in order. It never decides anything a person must: it stops for questions,
- * failed planning, plan errors and, for non-admins, the approval.
- */
-export function nextAutopilotStep(workflow: Workflow, role: WorkspaceRole): AutopilotStep {
-  switch (workflow.status) {
-    case "PENDING":
-      return { kind: "transition", to: "PLANNING", label: "Starting planning…" };
-    case "PLANNING":
-      if (workflow.analysis_status === "FAILED" || workflow.plan_status === "FAILED") {
-        return { kind: "stop", label: "Planning failed. Retry it from Plan & controls." };
-      }
-      if (workflow.confirmed_plan_version != null) {
-        return { kind: "transition", to: "AWAITING_APPROVAL", label: "Sending the plan for approval…" };
-      }
-      if (workflow.plan_status === "READY") return { kind: "confirm", label: "Confirming the plan…" };
-      if (workflow.analysis_status === "READY" && workflow.plan_status === "NOT_REQUESTED") {
-        return { kind: "stop", label: "The planner has questions for you. Answer them under Requests." };
-      }
-      return { kind: "wait", label: "Planning…" };
-    case "AWAITING_APPROVAL":
-      return roleAtLeast(role, "ADMIN")
-        ? { kind: "transition", to: "READY", label: "Approving the plan…" }
-        : { kind: "stop", label: "Waiting for an admin to approve the plan." };
-    case "READY":
-      return { kind: "start", label: "Starting the build…" };
-    default:
-      return { kind: "done", label: "Building. Progress updates below." };
-  }
-}
-
-const POLL_MS = 3000;
-
-/**
- * Takes a new project from its prompt to a running build in one action (ADR-0063): plans,
- * confirms the latest draft (warnings accepted, errors stop), approves when the person is an admin,
- * and starts. It runs in this page; leaving stops it, and pressing it again continues.
+ * Server-side "Build it for me" (ADR-0077): the API plans, confirms the plan (warnings accepted,
+ * errors stop it), approves it if you are an admin, and starts the build, acting as you. It keeps
+ * going with this page closed; a member's build waits for an admin to approve the plan.
  */
 export function BuildForMe({ workflow }: { workflow: Workflow }) {
   const workspace = useWorkspace();
   const queryClient = useQueryClient();
   const errors = useActionErrors();
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
-  // False once the page is left, which ends the loop. Set on every mount: React's development
-  // Strict Mode mounts, unmounts and mounts again, and a flag only cleared would stay false.
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-
-  async function confirmLatestDraft(current: Workflow): Promise<"confirmed" | string> {
-    const { items } = await api.workflows.planDrafts(workspace.id, current.id);
-    const latest = items.reduce((a, b) => (b.version > a.version ? b : a), items[0]);
-    if (!latest) return "No plan draft yet.";
-    const preview = await api.workflows.planDraft(workspace.id, current.id, latest.version);
-    if (preview.issues.some((issue) => issue.severity === "error")) {
-      return "The plan has errors. Review it in Plan & controls.";
-    }
-    await api.workflows.confirmPlanDraft(workspace.id, current.id, latest.version, {
-      revision: current.revision,
-      acknowledge_warnings: true,
+  const update = (updated: Workflow) => {
+    queryClient.setQueryData(
+      workflowKeys.detail(workspace.id, workflow.id),
+      updated,
+    );
+    void queryClient.invalidateQueries({
+      queryKey: workflowKeys.detail(workspace.id, workflow.id),
     });
-    return "confirmed";
-  }
+  };
+  const start = useMutation({
+    mutationFn: () => api.projects.startAutopilot(workspace.id, workflow.id),
+    onSuccess: update,
+    onError: (error) => errors.handle(error),
+  });
+  const stop = useMutation({
+    mutationFn: () => api.projects.stopAutopilot(workspace.id, workflow.id),
+    onSuccess: update,
+    onError: (error) => errors.handle(error),
+  });
 
-  async function run() {
-    setRunning(true);
-    try {
-      for (let guard = 0; guard < 400 && alive.current; guard++) {
-        const current = await api.workflows.get(workspace.id, workflow.id);
-        queryClient.setQueryData(workflowKeys.detail(workspace.id, workflow.id), current);
-        const step = nextAutopilotStep(current, workspace.role);
-        setStatus(step.label);
-        if (step.kind === "done" || step.kind === "stop") break;
-        if (step.kind === "wait") {
-          await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-          continue;
-        }
-        if (step.kind === "transition") {
-          await api.workflows.transition(workspace.id, current.id, { to_status: step.to, revision: current.revision });
-        } else if (step.kind === "start") {
-          await api.workflows.start(workspace.id, current.id, current.revision);
-        } else {
-          const outcome = await confirmLatestDraft(current);
-          if (outcome !== "confirmed") {
-            setStatus(outcome);
-            break;
-          }
-        }
-      }
-    } catch (error) {
-      setStatus(null);
-      errors.handle(error);
-    } finally {
-      if (alive.current) setRunning(false);
-      void queryClient.invalidateQueries({ queryKey: workflowKeys.detail(workspace.id, workflow.id) });
-    }
+  if (workflow.autopilot_user_id) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p
+          className="text-sm text-muted-foreground"
+          role="status"
+          aria-live="polite"
+        >
+          <SparklesIcon className="mr-1 inline size-4" aria-hidden />
+          Building automatically. You can close this page.
+          {workflow.status === "AWAITING_APPROVAL"
+            ? " Waiting for an admin to approve the plan."
+            : ""}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => stop.mutate()}
+          disabled={stop.isPending}
+        >
+          <SquareIcon data-icon="inline-start" />
+          Stop
+        </Button>
+      </div>
+    );
   }
-
+  const reason = workflow.autopilot_stop_reason;
   return (
     <div className="space-y-2">
-      <Button size="sm" onClick={() => setOpen(true)} disabled={running}>
+      <Button
+        size="sm"
+        onClick={() => setOpen(true)}
+        disabled={start.isPending}
+      >
         <SparklesIcon data-icon="inline-start" />
-        {running ? "Building…" : "Build it for me"}
+        Build it for me
       </Button>
-      {status ? (
-        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          {status}
+      {reason && reason !== "DONE" && STOP_MESSAGES[reason] ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {STOP_MESSAGES[reason]}
         </p>
       ) : null}
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
         title="Build this project for you?"
-        description="AgentFlow plans the project, confirms the plan (accepting its warnings; errors stop it), approves it if you are an admin, and starts the build. Keep this page open until the build starts."
+        description="AgentFlow plans the project, confirms the plan (accepting its warnings; errors stop it), approves it if you are an admin, and starts the build. It runs on the server, so you can close this page. If you are not an admin, it waits for an admin to approve the plan."
         confirmLabel="Build it"
         onConfirm={() => {
           setOpen(false);
-          void run();
+          start.mutate();
         }}
       />
     </div>

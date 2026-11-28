@@ -472,6 +472,9 @@ export interface Workflow {
   /** Change projects (ADR-0059): the completed project this one changes, and its starting commit. */
   base_workflow_id?: Uuid | null;
   base_head_sha?: string | null;
+  /** Server-side "Build it for me" (ADR-0077): the person it acts as while on, and why it stopped. */
+  autopilot_user_id?: Uuid | null;
+  autopilot_stop_reason?: string | null;
 }
 
 /** Why a workflow is paused. Only AWAITING_DECISION is lifted by the platform itself. */

@@ -242,9 +242,10 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   ≤3 flows × 10 steps); tasks get them in contract v7; the integration job passes them as `.agentflow/ui-flows.json`
   via `DockerSandbox.run(inputs=)` (the copy's `.agentflow/` is emptied first); `ui_smoke.py` runs them after the
   screenshot and names the failing step against `static/index.html`.
-- Build it for me (ADR-0063): a client-side autopilot on the project page (`features/projects/build-for-me.tsx`,
-  pure `nextAutopilotStep`) using only existing endpoints and the person's session: plan, confirm the latest draft
-  (warnings accepted, errors stop), approve only for admins, start; it stops for questions and failed planning.
+- Build it for me (ADR-0077, supersedes ADR-0063): server-side. `POST/DELETE …/autopilot` set
+  `workflows.autopilot_user_id`; the API's lifespan loop (`app/services/autopilot.py`, `AUTOPILOT_POLL_SECONDS`, 0 = off;
+  tests call `tick`) reads `public.autopilot_work()` (SECURITY DEFINER, tenant group only), then acts AS that person
+  (`set_session_user`, `authorize_workspace`) one step per tick through existing services; only admins approve.
 - Model retry and fallback (ADR-0066): only `TransientModelError` (raised by the LiteLLM adapter for 503/429/500,
   timeouts, connection errors) is retried by the gateway: `MODEL_TRANSIENT_RETRIES` (default 1) with 2 s backoff, then
   the optional `MODEL_FALLBACK_NAME`; every attempt writes its own usage row (`MODEL_UNAVAILABLE`). LiteLLM's own
