@@ -238,6 +238,7 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.29 | Browser notification when a build finishes or needs you (page open) | DONE (ADR-0073) |
 | 9.30 | A screenshot after each user flow, shown as a strip | DONE (ADR-0074) |
 | 9.31 | Hourly sweep of sandbox leftovers (containers, temp copies) | DONE (ADR-0075) |
+| 9.32 | Parallel test runs (pytest-xdist, per-process DB, roles and Redis db): gate 10–15 → 4–7 min | DONE (ADR-0076) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

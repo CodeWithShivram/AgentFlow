@@ -15,7 +15,9 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
-@pytest.mark.parametrize("value", ["abc", "req-123_x.y", "A" * 64, str(uuid.uuid4())])
+@pytest.mark.parametrize(
+    "value", ["abc", "req-123_x.y", "A" * 64, "3f2b8c1d-9e4a-4b7c-8d2e-6a1f0c9b8e7d"]
+)
 def test_safe_client_ids_are_kept(value: str) -> None:
     assert resolve_request_id(value) == value
 

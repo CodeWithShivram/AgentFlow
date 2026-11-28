@@ -19,8 +19,9 @@ try {
     Invoke-Step 'backend: ruff check' { uv run ruff check . }
     Invoke-Step 'backend: mypy' { uv run mypy app tests alembic }
     Invoke-Step 'backend: alembic check (models match migrations)' { uv run alembic check }
-    if ($NoSandbox) { Invoke-Step 'backend: pytest (no sandbox tests)' { uv run pytest -m 'not sandbox' } }
-    else { Invoke-Step 'backend: pytest' { uv run pytest } }
+    # Four parallel workers (pytest-xdist): each has its own test database, roles and Redis db (ADR-0076).
+    if ($NoSandbox) { Invoke-Step 'backend: pytest (no sandbox tests)' { uv run pytest -n 4 -m 'not sandbox' } }
+    else { Invoke-Step 'backend: pytest (4 workers)' { uv run pytest -n 4 } }
 }
 finally { Pop-Location }
 

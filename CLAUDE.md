@@ -278,7 +278,8 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Run the whole stack: `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 up|down|status|logs` (API on 8010, ADR-0064);
   never run a second worker on other code against the same broker (`up` refuses while other AgentFlow processes run).
 - Before a gate, run `scripts/quick.ps1 [-Tests]` (changed files: ruff, mypy, eslint, typecheck, related tests; `-Tests` adds
-  backend unit tests, ~40 s). Never run two pytest sessions at once (they share test DB roles; ADR-0065). Tests that
+  backend unit tests, ~40 s). The gate runs `pytest -n 4` (pytest-xdist; per-process test DB, roles and Redis db, ADR-0076); run one session
+  at a time, keep parametrized values fixed (no `uuid4()` at collection) and tests free of shared global state. Tests that
   start Docker containers carry `@pytest.mark.sandbox`.
 - Live smoke test (real model, costs money; ADR-0071): `scripts/live-smoke.ps1` with the stack running.
 - Run all gates: `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` (backend integration tests need `scripts/infra.ps1 up`).
@@ -289,7 +290,7 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Never remove volumes (`down -v`, `infra.ps1 destroy-data`) without explicit user confirmation.
 
 ## Quality gates
-- Backend: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy app tests alembic`, `uv run alembic check`, `uv run pytest`.
+- Backend: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy app tests alembic`, `uv run alembic check`, `uv run pytest -n 4`.
 - Frontend: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Never claim a check passed unless it ran and its output was inspected.
 - Never weaken or delete tests to make them pass; explain and ask instead.

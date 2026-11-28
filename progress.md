@@ -2,8 +2,16 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.31 — Sandbox leftover sweep (Phase 9 complete since 9.8)
+- Last completed step: 9.32 — Parallel test runs (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.32 — parallel test runs (ADR-0076, 2026-11-28)
+- **pytest-xdist** (new dev dependency) with 4 workers in `scripts/check.ps1`.
+- **Per-process isolation:** random-suffixed test roles; Redis database 15 − worker index (never 0 or 1); fixed parametrized UUIDs in two tests (xdist refused differing test IDs); the sandbox clean-up test uses its own temp folder.
+- **Found on the way:**
+  - The readiness tests shared Redis database 0 with the running dev stack, whose relay rewrote the heartbeat key; serial runs passed by timing only.
+  - xdist `--dist loadgroup` did not group tests under pytest 9.2, so per-process Redis databases replace grouping.
+- **Measured:** full suite 4 min 07 s alone (2 isolation failures, then fixed); full gate **1413 passed, 2 skipped in 6 min 32 s** with the dev stack running (10–15 min before).
 
 ## Steps 9.28–9.31 — search, duplicate, notifications, flow screenshots, leftover sweep (2026-11-28)
 - **9.28 (ADR-0073):**

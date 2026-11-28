@@ -23,7 +23,9 @@ from app.artifacts.storage import (
 from app.core.config import REPO_ROOT_ENV_FILE
 from tests.conftest import make_settings
 
-WS, ART = uuid.uuid4(), uuid.uuid4()
+# Fixed, so parametrized test ids are the same in every pytest-xdist worker.
+WS = uuid.UUID("2f1c9a3e-6b7d-4e8f-9a0b-1c2d3e4f5a6b")
+ART = uuid.UUID("7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d")
 
 
 @pytest.fixture

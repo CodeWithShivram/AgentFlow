@@ -18,7 +18,7 @@ from app.db.session import create_engine, create_session_factory, get_db_session
 from app.execution import heartbeat
 from app.main import create_app
 from tests.conftest import make_client
-from tests.integration.conftest import INFRA_HINT
+from tests.integration.conftest import INFRA_HINT, TEST_REDIS_DB
 
 pytestmark = pytest.mark.integration
 
@@ -43,6 +43,7 @@ def settings() -> Settings:
     return Settings(
         app_env="test",
         service_name=f"agentflow-it-{uuid.uuid4().hex[:8]}",
+        redis_db=TEST_REDIS_DB,
         health_check_timeout_seconds=10.0,
     )
 

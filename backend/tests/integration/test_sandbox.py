@@ -216,11 +216,17 @@ def test_output_redaction() -> None:
 
 
 @needs_python
-def test_folders_created_by_the_run_are_cleaned_up(tmp_path: Path) -> None:
+def test_folders_created_by_the_run_are_cleaned_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Regression (CI on Linux): folders the container creates in the copy (e.g. __pycache__
     # from compileall) must belong to a user that can remove them afterwards.
     import tempfile
 
+    # A temp folder of its own: other runs (parallel workers) leave their copies elsewhere.
+    own_temp = tmp_path / "temp"
+    own_temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(own_temp))
     before = set(Path(tempfile.gettempdir()).glob("agentflow-sbx-*"))
     code = (
         "import os\n"

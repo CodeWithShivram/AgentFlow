@@ -5,6 +5,7 @@ the development database is never touched.
 """
 
 import asyncio
+import os
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack, contextmanager
@@ -90,7 +91,14 @@ def _truncate_all(database_url: URL) -> None:
         sync_engine.dispose()
 
 
-API_TEST_ROLE = "agentflow_api_it"
+# Roles are cluster-wide: a suffix per test process lets sessions and parallel workers
+# (pytest-xdist) each provision their own without resetting one another's passwords (ADR-0076).
+ROLE_SUFFIX = uuid.uuid4().hex[:8]
+API_TEST_ROLE = f"agentflow_api_it_{ROLE_SUFFIX}"
+# Each test process uses its own logical Redis database (15, 14, ... for xdist workers gw0, gw1,
+# ...), apart from a running dev stack (db 0) and the Celery broker (db 1): the relay heartbeat
+# and rate-limit keys are then never shared (ADR-0076).
+TEST_REDIS_DB = 15 - int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw") or 0) % 10
 
 
 def _drop_test_role(database: str | None, role: str) -> None:
@@ -135,6 +143,7 @@ def api_settings(migrated_database_url: URL, api_role: tuple[str, str]) -> Itera
         api_db_password=api_role[1],
         postgres_db=migrated_database_url.database,
         service_name=f"agentflow-it-{uuid.uuid4().hex[:8]}",
+        redis_db=TEST_REDIS_DB,
         auth_jwt_signing_keys={UNIT_JWT_KEY_ID: UNIT_JWT_KEY},
         auth_jwt_active_key_id=UNIT_JWT_KEY_ID,
         cors_allowed_origins=[ALLOWED_ORIGIN],
@@ -217,7 +226,7 @@ def seeded_builtins(api_settings: Settings) -> Settings:
 
 # --- background execution -----------------------------------------------------------------------
 
-WORKER_TEST_ROLE = "agentflow_worker_it"
+WORKER_TEST_ROLE = f"agentflow_worker_it_{ROLE_SUFFIX}"
 
 
 @pytest.fixture(scope="session")
