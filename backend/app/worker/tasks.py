@@ -22,7 +22,7 @@ from app.orchestration import job as orchestration_job
 from app.planning import analysis, plan
 from app.projects import apply_job, integration_job, package_job, purge_job
 from app.projects.workspace import ProjectWorkspaces
-from app.sandbox.runner import DockerSandbox
+from app.sandbox.runner import DockerSandbox, sweep_leftovers
 from app.tools.gateway import ToolError
 from app.verification import job as verification_job
 from app.verification import semantic
@@ -334,11 +334,14 @@ def recover() -> dict[str, int]:
 
 @celery_app.task(name="agentflow.cleanup", ignore_result=True)
 def run_cleanup() -> dict[str, int]:
-    return cleanup.run_cleanup(
+    removed = cleanup.run_cleanup(
         get_worker_session_factory(),
         batch_size=settings.cleanup_batch_size,
         max_batches=settings.cleanup_max_batches,
     )
+    # ADR-0075: sandbox containers and temporary copies left by interrupted runs.
+    removed.update(sweep_leftovers(DockerSandbox()))
+    return removed
 
 
 @celery_app.task(name="agentflow.apply_to_workspace", soft_time_limit=120, time_limit=180)

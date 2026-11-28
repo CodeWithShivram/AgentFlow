@@ -24,6 +24,7 @@ import time
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 DOCKER_TIMEOUT_SECONDS = 30
@@ -266,3 +267,68 @@ def _collect(work: Path, paths: Sequence[str]) -> dict[str, bytes]:
             continue
         collected[relative] = target.read_bytes()
     return collected
+
+
+# Leftovers of runs a crash or a slow Docker interrupted (ADR-0075): only these names are swept.
+CONTAINER_PREFIX = "agentflow-sbx-"
+TEMP_PREFIXES = ("agentflow-sbx-", "agentflow-pkg-")
+LEFTOVER_AGE = timedelta(hours=2)
+
+
+def _docker_time(text: str) -> datetime | None:
+    """`docker ps` CreatedAt (`2026-11-28 17:24:01 +0000 UTC`) as an aware datetime."""
+    try:
+        return datetime.strptime(text[:25], "%Y-%m-%d %H:%M:%S %z")
+    except ValueError:
+        return None
+
+
+def sweep_leftovers(
+    sandbox: "DockerSandbox",
+    *,
+    temp_root: Path | None = None,
+    now: datetime | None = None,
+    max_age: timedelta = LEFTOVER_AGE,
+) -> dict[str, int]:
+    """Removes sandbox containers and temporary copies older than `max_age` that a crashed or
+    interrupted run left behind. Never touches anything without the platform's prefixes; when
+    Docker is unavailable, only the folders are swept."""
+    now = now or datetime.now(UTC)
+    removed = {"sandbox_containers": 0, "sandbox_folders": 0}
+    try:
+        listing = sandbox._quick(  # noqa: SLF001 (same module family: the runner's own Docker call)
+            "ps", "--all", "--filter", f"name={CONTAINER_PREFIX}",
+            "--format", "{{.ID}}\t{{.Names}}\t{{.CreatedAt}}",
+        )  # fmt: skip
+        lines = listing.stdout.splitlines() if listing.returncode == 0 else []
+    except SandboxUnavailableError:
+        lines = []
+    for line in lines:
+        parts = line.split("\t")
+        if len(parts) != 3 or not parts[1].startswith(CONTAINER_PREFIX):
+            continue
+        created = _docker_time(parts[2])
+        if created is not None and now - created > max_age:
+            try:
+                if sandbox._quick("rm", "--force", parts[0]).returncode == 0:  # noqa: SLF001
+                    removed["sandbox_containers"] += 1
+            except SandboxUnavailableError:
+                break
+    root = temp_root or Path(tempfile.gettempdir())
+    for prefix in TEMP_PREFIXES:
+        for folder in root.glob(f"{prefix}*"):
+            try:
+                if folder.is_symlink() or not folder.is_dir():
+                    continue
+                age = now - datetime.fromtimestamp(folder.stat().st_mtime, UTC)
+            except OSError:
+                continue
+            if age > max_age:
+                try:
+                    _make_writable(folder)
+                except OSError:
+                    pass  # best effort: rmtree below removes what it can
+                shutil.rmtree(folder, ignore_errors=True)
+                if not folder.exists():
+                    removed["sandbox_folders"] += 1
+    return removed
