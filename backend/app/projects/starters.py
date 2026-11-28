@@ -31,14 +31,26 @@ def _package_path(path: str, scope: list[str]) -> str | None:
     return None
 
 
+def _package_of(scope: list[str]) -> str | None:
+    """The package folder a scope names under src/ (`src/shop/` -> shop), if any."""
+    for entry in scope:
+        parts = entry.split("/")
+        if len(parts) >= 2 and parts[0].lower() == "src" and parts[1] and "." not in parts[1]:
+            return parts[1]
+    return None
+
+
 def starters_for(stack_profile: str | None, scope: list[str]) -> list[dict[str, Any]]:
     """The starter files of the profile that fall in `scope`, as contract file entries."""
     profile = PROFILES.get(stack_profile or "")
     if profile is None or not scope:
         return []
     selected = []
+    package = _package_of(scope)
     for path, content in profile.starter_files:
         target = _package_path(path, scope) if PACKAGE in path else path
         if target is not None and (PACKAGE in target or in_scope(scope, target)):
-            selected.append({"path": target, "content": content})
+            # The package name, when the scope shows it, replaces the placeholder in the content.
+            text = content.replace(PACKAGE, package) if package else content
+            selected.append({"path": target, "content": text})
     return selected

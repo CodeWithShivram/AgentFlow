@@ -60,14 +60,24 @@ _WEB_STARTER_HTML = """<!DOCTYPE html>
 </body>
 </html>
 """
-_WEB_STARTER_MAIN = """from pathlib import Path
+_WEB_STARTER_MAIN = """from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-app = FastAPI(title="App name")
 # src/<package>/main.py -> the project root, whatever the working directory is.
 STATIC_DIR = Path(__file__).resolve().parents[2] / "static"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Startup: create the database tables, then sample data while the store is empty.
+    yield
+
+
+app = FastAPI(title="App name", lifespan=lifespan)
 
 
 @app.get("/api/health")
@@ -77,6 +87,39 @@ def health() -> dict[str, str]:
 
 # Define every /api route above this line: the static mount catches all other paths.
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+"""
+
+_WEB_STARTER_TEST = """from fastapi.testclient import TestClient
+
+from <package>.main import app
+
+
+def test_health() -> None:
+    # `with` runs the app's lifespan startup, so tables exist before any request.
+    with TestClient(app) as client:
+        assert client.get("/api/health").json() == {"status": "ok"}
+"""
+
+# Starter files of the command-line profile (ADR-0072).
+_CLI_STARTER_MAIN = """\"\"\"Command-line entry point: python -m <package>.\"\"\"
+
+import argparse
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="<package>", description="What the tool does.")
+    parser.parse_args(argv)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+"""
+_CLI_STARTER_TEST = """from <package>.__main__ import main
+
+
+def test_runs_without_arguments() -> None:
+    assert main([]) == 0
 """
 
 PROFILES: dict[str, StackProfile] = {
@@ -93,9 +136,15 @@ PROFILES: dict[str, StackProfile] = {
             conventions=(
                 "Put the package in src/<package>/ (with __init__.py) and all tests in "
                 "tests/; tests "
-                "import the package by name. Checks run with PYTHONPATH=src. No build step."
+                "import the package by name. Checks run with PYTHONPATH=src. No build step. "
+                "A command-line tool's entry point is src/<package>/__main__.py with a "
+                "main(argv) function (python -m <package>), which tests call directly."
             ),
             image="agentflow-sandbox/python-3.12:1",
+            starter_files=(
+                ("src/<package>/__main__.py", _CLI_STARTER_MAIN),
+                ("tests/test_cli.py", _CLI_STARTER_TEST),
+            ),
             checks=(
                 ("compile", ("python", "-m", "compileall", "-q", ".")),
                 (
@@ -126,7 +175,9 @@ PROFILES: dict[str, StackProfile] = {
                 "with fetch on relative URLs. UI tasks own static/ and require ui_development; "
                 "backend and tests tasks require code_generation. Tests in tests/ use FastAPI's "
                 "TestClient and import the package by name. Checks run with PYTHONPATH=src from "
-                "the project root, so directory='static' resolves."
+                "the project root, so directory='static' resolves. Create database tables and "
+                "sample data in the app's lifespan startup, and open tests with "
+                "`with TestClient(app) as client:` so that startup runs first."
             ),
             image="agentflow-sandbox/python-3.12-web:1",
             checks=(
@@ -140,6 +191,7 @@ PROFILES: dict[str, StackProfile] = {
             starter_files=(
                 ("static/index.html", _WEB_STARTER_HTML),
                 ("src/<package>/main.py", _WEB_STARTER_MAIN),
+                ("tests/test_api.py", _WEB_STARTER_TEST),
             ),
         ),
         StackProfile(

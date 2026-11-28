@@ -257,6 +257,8 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   the change project's seed commit, `changes.SEED_MESSAGE`).
 - Flow editing (ADR-0070): `PATCH …/ui-flows` (MEMBER, revision) replaces web projects' flows before the build runs or
   while PAUSED/BLOCKED; records `PROJECT_FLOWS_UPDATED`.
+- Starter files cover web data apps (lifespan tables; tests `with TestClient(app) as client:`) and CLIs
+  (`src/<package>/__main__.py` `main(argv)`); `starters_for` fills `<package>` in paths and content (ADR-0072).
 - Workflow events are append-only.
 
 ## Security

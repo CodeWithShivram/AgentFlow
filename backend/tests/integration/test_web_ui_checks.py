@@ -339,3 +339,25 @@ def test_flows_use_the_element_a_person_would(tmp_path: Path) -> None:
         "step 2 (fill 'Category'): the dropdown labelled 'Category' has no option 'Snack' "
         "(options: Breakfast)"
     ) in missing.output
+
+
+def test_a_project_made_of_the_starters_passes_every_check(tmp_path: Path) -> None:
+    # Step 9.27 (ADR-0072): the starters are a structure the checks accept, as they stand.
+    from app.projects.starters import starters_for
+
+    files = {
+        f["path"]: f["content"].replace("<package>", "shop")
+        for f in starters_for("python-3.12-web", ["src/shop/", "static/", "tests/"])
+    }
+    files |= {
+        "pyproject.toml": '[project]\nname = "shop"\nversion = "0.1.0"\n',
+        "README.md": "# Shop\n",
+        "src/shop/__init__.py": "",
+        "static/styles.css": "body { margin: 0; }\n",
+        "static/app.js": "document.querySelector('main').textContent = 'Ready';\n",
+    }
+    assert set(files) >= {"src/shop/main.py", "static/index.html", "tests/test_api.py"}
+    project = _project(tmp_path, files)
+    for name, command in WEB.checks:
+        result = DockerSandbox().run(WEB.image, project, list(command))
+        assert result.succeeded, f"{name}: {result.output}"

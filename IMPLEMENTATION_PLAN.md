@@ -233,6 +233,7 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.24 | What changed: files added, changed, removed per change-project package | DONE (ADR-0069) |
 | 9.25 | Edit the planned user flows before building or while paused/blocked | DONE (ADR-0070) |
 | 9.26 | One-command live smoke test (`scripts/live-smoke.ps1`) | DONE (ADR-0071) |
+| 9.27 | Starters for data apps (lifespan tables, `with TestClient`) and command-line tools | DONE (ADR-0072) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

@@ -2,8 +2,17 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.26 — Live smoke test (Phase 9 complete since 9.8)
+- Last completed step: 9.27 — Starters for data apps and CLIs (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.27 — starters for data apps and command-line tools (ADR-0072, 2026-11-28)
+- **Why:** the second smoke run's first gate failed on `sqlite3.OperationalError: no such table`. Generated tests used `TestClient(app)` without `with`, so the app's startup never created the tables.
+- **What:**
+  - Web starter `main.py` has a FastAPI `lifespan` that creates the tables, then sample data. A new `tests/test_api.py` starter opens `with TestClient(app) as client:`. The conventions and `software_plan/v11` say the same.
+  - The `python-3.12` profile gets starters `src/<package>/__main__.py` (`main(argv) -> int`) and `tests/test_cli.py`.
+  - `starters_for` now fills in the package in content as well as in paths when the scope shows it.
+- **Tests:** starter selection and content (web tests open the client; CLI entry point compiles); a sandbox test where a project made only of the web starters passes all four checks.
+- **Checks:** backend gate alone: **1410 passed, 2 skipped** (11 min 30 s).
 
 ## First live smoke test; click reaches checkboxes (ADR-0062 amendment, 2026-11-28)
 - **`scripts/live-smoke.ps1` on Gemini (todo-lite):** COMPLETED and VERIFIED in 3.0 minutes. 4 tasks; 2 planned flows, both run by the last gate; 18 model calls, 68.6k input and 20.1k output tokens.

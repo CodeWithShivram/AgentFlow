@@ -81,7 +81,7 @@ REPLAN_PROMPT_VERSION = "replan/v2"
 # v2: project tasks may only require the Developer's skills; v3: the schema requires the project
 # v4: the schema requires every task's file_scope and effort_points; v5: profiles carry their
 # layout conventions (live Gemini runs, ADR-0055).
-SOFTWARE_PROMPT_VERSION = "software_plan/v10"
+SOFTWARE_PROMPT_VERSION = "software_plan/v11"
 # A change to a completed project (ADR-0059).
 CHANGE_PROMPT_VERSION = "software_change/v3"
 # Workflows whose remaining work is replanned instead of planned (ADR-0033).
@@ -147,7 +147,9 @@ This is a SOFTWARE PROJECT: plan a coherent, runnable, tested source-code projec
 - If the application stores or lists data (products, books, tasks, ...), it ships with realistic
   sample data: about 6 to 10 records created at startup only while the store is empty (never
   touching records people add later), so the first run already shows content. Give the task
-  that owns the data store an acceptance criterion for it.
+  that owns the data store an acceptance criterion for it. Create database tables at startup
+  (a FastAPI lifespan), and have API tests open `with TestClient(app) as client:` so that startup
+  runs before any request.
 - Never plan secrets, real credentials or files named .env; use .env.example placeholders."""
 
 
