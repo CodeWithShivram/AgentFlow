@@ -20,6 +20,8 @@ class IntegrationResponse(BaseModel):
     error_code: str | None
     created_at: datetime
     finished_at: datetime | None
+    # "gate" decides the project's status; "recheck" re-ran a completed project (ADR-0068).
+    purpose: str = "gate"
 
 
 class WorkspaceApplicationResponse(BaseModel):
@@ -48,3 +50,5 @@ class PackageResponse(BaseModel):
     file_count: int
     excluded_count: int
     created_at: datetime
+    # Change projects (ADR-0069): files added, changed and removed against the previous version.
+    changes: dict[str, list[str]] | None = None

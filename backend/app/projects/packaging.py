@@ -154,6 +154,7 @@ def build_report(
     excluded: int,
     preview: bool = False,
     run: list[str] | None = None,
+    changes: Mapping[str, list[str]] | None = None,
 ) -> str:
     """The human-readable build report. Task titles and project text come from the plan (model
     output) and are written as plain Markdown text; check output is not included (it can be
@@ -184,6 +185,15 @@ def build_report(
     out += ["## Setup and checks", "", "```", *setup, "```", ""]
     if run:
         out += ["## Run it", "", "```", *run, "```", ""]
+    if changes is not None:
+        out += ["## Changes from the previous version", ""]
+        for kind in ("added", "changed", "removed"):
+            paths = changes.get(kind) or []
+            out += [
+                f"- {kind.capitalize()} ({len(paths)}): "
+                + (", ".join(f"`{line(p)}`" for p in paths) or "none")
+            ]
+        out += [""]
     out += ["## Tasks", "", "| Task | Status | Attempts | Effort |", "|---|---|---|---|"]
     out += [
         f"| {line(t['title']).replace('|', '/')} | {t['status']} | {t['attempts']} | "

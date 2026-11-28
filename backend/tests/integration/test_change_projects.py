@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.artifacts.storage import LocalArtifactStorage
 from app.db.sync_session import session_scope
 from app.execution import outbox
 from app.llm.mock import MockModelAdapter
@@ -28,6 +29,7 @@ from app.models import (
     WorkflowTask,
 )
 from app.planning import plan
+from app.projects import package_job
 from app.projects.context import fix_context
 from app.projects.workspace import ProjectWorkspaces
 from tests.integration.api_helpers import (
@@ -235,6 +237,35 @@ def test_a_change_starts_from_the_verified_code_and_plans_only_the_change(
     # The base project is untouched.
     base_project = workspaces.project_path(workspace_id, uuid.UUID(base["id"]))
     assert workspaces.head(base_project) == head
+
+    # What this version changed (ADR-0069): a package lists it against the files it started from.
+    change_id = uuid.UUID(change["id"])
+    workspaces.apply(
+        workspace_id, change_id, scope=["README.md"], files={"README.md": "# Tool v2\n"},
+        message="docs",
+    )  # fmt: skip
+    sub = "def sub() -> int:\n    return 1\n"
+    workspaces.apply(
+        workspace_id, change_id, scope=["src/change/"],
+        files={"src/change/__init__.py": "", "src/change/sub.py": sub},
+        message="change",
+    )  # fmt: skip
+    user_id = uuid.UUID(owner.get(f"{API}/auth/me").json()["user"]["id"])
+    storage = LocalArtifactStorage(tmp_path / "artifacts", max_bytes=10 * 1024 * 1024)
+    with session_scope(admin_factory) as s:
+        assert (
+            package_job.run(
+                s, workspaces, storage, event_id=uuid.uuid4(), workspace_id=workspace_id,
+                workflow_id=change_id, partial=True, requested_by=user_id,
+            )
+            == "ready"
+        )  # fmt: skip
+    (package,) = owner.get(f"{url}/packages").json()
+    assert package["changes"] == {
+        "added": ["src/change/__init__.py", "src/change/sub.py"],
+        "changed": ["README.md"],
+        "removed": [],
+    }
 
 
 def test_a_base_that_moved_fails_the_plan_instead_of_guessing(

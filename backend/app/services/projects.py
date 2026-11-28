@@ -74,6 +74,25 @@ class PackagingNotAvailableError(AppError):
 
 # A PARTIAL package is an explicit, admin-only exception (ADR-0052): only for projects whose
 # work has stopped (blocked, paused) or completed.
+class RecheckNotAvailableError(AppError):
+    status_code = 409
+    code = "RECHECK_NOT_AVAILABLE"
+    message = "Checks can be re-run on a completed software project."
+
+
+async def request_recheck(
+    session: AsyncSession, access: WorkspaceAccess, workflow_id: uuid.UUID
+) -> None:
+    """Queues a re-run of a completed project's checks (ADR-0068); it changes no status."""
+    workflow = await get_workflow(session, access, workflow_id)
+    if workflow.kind != WorkflowKind.SOFTWARE_PROJECT:
+        raise NotASoftwareProjectError()
+    if workflow.status != WorkflowStatus.COMPLETED:
+        raise RecheckNotAvailableError(details={"status": workflow.status.value})
+    engine.request_recheck(session, workflow)
+    await session.commit()
+
+
 _PACKAGEABLE = frozenset({WorkflowStatus.BLOCKED, WorkflowStatus.PAUSED, WorkflowStatus.COMPLETED})
 
 

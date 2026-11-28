@@ -39,3 +39,15 @@ def test_the_report_has_a_run_section_only_when_there_are_commands() -> None:
     report = build_report(**common, run=["uvicorn shop.main:app --port 8001"])  # type: ignore[arg-type]
     assert "## Run it\n\n```\nuvicorn shop.main:app --port 8001\n```" in report
     assert "## Run it" not in build_report(**common)  # type: ignore[arg-type]
+
+
+def test_the_report_lists_what_a_change_changed() -> None:
+    report = build_report(
+        project={"name": "shop", "stack_profile": "python-3.12-web", "architecture": "a"},
+        label="VERIFIED", head_sha="a" * 40, tasks=[], checks=[], setup=[], entries=[], excluded=0,
+        changes={"added": ["src/x.py"], "changed": ["README.md", "static/app.js"], "removed": []},
+    )  # fmt: skip
+    assert "## Changes from the previous version" in report
+    assert "- Added (1): `src/x.py`" in report
+    assert "- Changed (2): `README.md`, `static/app.js`" in report
+    assert "- Removed (0): none" in report

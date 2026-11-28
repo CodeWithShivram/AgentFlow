@@ -21,11 +21,12 @@ const SHOWN = 5;
 /** What a passed run verified: its checks and, for web projects, the planned user flows. */
 export function verifiedSummary(run: IntegrationRun): string | null {
   if (run.status !== "PASSED") return null;
+  const label = run.purpose === "recheck" ? "Re-check passed" : "Verified";
   const checks = run.checks.filter((check) => check.outcome === "passed").length;
   const flows = run.checks.reduce((total, check) => total + (check.ui_flows ?? 0), 0);
   const parts = [`${checks} ${checks === 1 ? "check" : "checks"} passed`];
   if (flows > 0) parts.push(`${flows} user ${flows === 1 ? "flow" : "flows"}`);
-  return `Verified: ${parts.join(" · ")}`;
+  return `${label}: ${parts.join(" · ")}`;
 }
 
 /** Integration gate runs (ADR-0051), newest first. Check output is tool text: plain text only. */
@@ -45,6 +46,7 @@ export function IntegrationRuns({ runs }: { runs: IntegrationRun[] }) {
           <li key={run.id} className="space-y-2 rounded-lg border p-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <ToneBadge tone={RUN_TONES[run.status]}>{humanize(run.status)}</ToneBadge>
+              {run.purpose === "recheck" ? <ToneBadge tone="neutral">Re-check</ToneBadge> : null}
               <span className="text-muted-foreground">
                 {run.stack_profile} · commit <code>{run.head_sha.slice(0, 10)}</code> ·{" "}
                 <RelativeTime value={run.created_at} />

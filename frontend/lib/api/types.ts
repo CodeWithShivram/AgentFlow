@@ -953,6 +953,8 @@ export interface IntegrationRun {
   error_code: string | null;
   created_at: IsoDateTime;
   finished_at: IsoDateTime | null;
+  /** "gate" decides the project's status; "recheck" re-ran a completed project (ADR-0068). */
+  purpose?: "gate" | "recheck";
 }
 
 export type PackageLabel = "VERIFIED" | "PARTIAL";
@@ -971,4 +973,6 @@ export interface ProjectPackage {
   file_count: number;
   excluded_count: number;
   created_at: IsoDateTime;
+  /** Change projects (ADR-0069): files added, changed and removed against the previous version. */
+  changes?: { added: string[]; changed: string[]; removed: string[] } | null;
 }

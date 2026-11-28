@@ -12,6 +12,8 @@ from app.models import Workflow
 from app.projects.packaging import MAX_FILES, MAX_TOTAL_BYTES
 from app.projects.workspace import ProjectWorkspaces, WorkspaceError
 
+# The seed commit's message prefix; `changes_since_seed` finds the commit by it (ADR-0069).
+SEED_MESSAGE = "Start from the verified project at"
 # What the planner sees of the current project (the file list is always complete).
 MAX_PLAN_FILES = 60
 MAX_PLAN_CHARS = 60_000
@@ -39,7 +41,7 @@ def seed_change_workspace(workspaces: ProjectWorkspaces, workflow: Workflow) -> 
         workflow.workspace_id,
         workflow.id,
         files,
-        message=f"Start from the verified project at {workflow.base_head_sha[:10]}",
+        message=f"{SEED_MESSAGE} {workflow.base_head_sha[:10]}",
     )
 
 

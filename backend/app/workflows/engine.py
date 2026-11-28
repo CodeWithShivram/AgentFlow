@@ -60,6 +60,7 @@ from app.models import (
     WorkflowTask,
     WorkspaceRole,
 )
+from app.models.project_integration import GATE
 from app.workflows.state_machine import (
     MAX_ATTEMPTS_PER_TASK,
     TASK_STATUSES_NEEDING_RUNNING_WORKFLOW,
@@ -605,6 +606,18 @@ def request_integration(session: _AddsRows, workflow: Workflow) -> uuid.UUID:
     )
 
 
+def request_recheck(session: _AddsRows, workflow: Workflow) -> uuid.UUID:
+    """Writes a `project.recheck` outbox row: run the current checks on a completed project
+    without changing its status (ADR-0068)."""
+    return outbox.enqueue(
+        session,
+        outbox.PROJECT_RECHECK,
+        workspace_id=workflow.workspace_id,
+        workflow_id=workflow.id,
+        payload={"workspace_id": str(workflow.workspace_id), "workflow_id": str(workflow.id)},
+    )
+
+
 def request_package(
     session: _AddsRows, workflow: Workflow, *, partial_by: uuid.UUID | None = None
 ) -> uuid.UUID:
@@ -633,6 +646,7 @@ def _require_integration_passed(session: Session, workflow: Workflow) -> None:
             ProjectIntegration.workflow_id == workflow.id,
             ProjectIntegration.workspace_id == workflow.workspace_id,
             ProjectIntegration.status != IntegrationStatus.RUNNING,
+            ProjectIntegration.purpose == GATE,
         )
         .order_by(ProjectIntegration.created_at.desc(), ProjectIntegration.id.desc())
         .limit(1)

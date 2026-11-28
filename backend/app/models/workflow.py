@@ -145,6 +145,8 @@ class WorkflowEventType(StrEnum):
     INTERVENTION_RESOLVED = "INTERVENTION_RESOLVED"
     # Added in Step 9.11: a person deleted the workflow (soft delete, ADR-0058).
     WORKFLOW_DELETED = "WORKFLOW_DELETED"
+    # Added in Step 9.25: a person replaced a web project's planned user flows (ADR-0070).
+    PROJECT_FLOWS_UPDATED = "PROJECT_FLOWS_UPDATED"
 
 
 class Workflow(Base):

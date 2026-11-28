@@ -2,8 +2,24 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.22 — Run guide in every package (Phase 9 complete since 9.8)
+- Last completed step: 9.26 — Live smoke test (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Steps 9.23–9.26 — re-checks, version changes, flow editing, live smoke test (2026-11-28)
+- **9.23 re-checks (ADR-0068):**
+  - `project_integrations.purpose` (`gate`, `recheck`; migration 0039; the update guard freezes it). Every gate reader ignores re-checks: `latest_integration`, the engine's completion rule, progress, and the change base.
+  - `POST …/integrations/recheck` (MEMBER, COMPLETED only) writes `project.recheck`. `claim_recheck` (completed, not deleted, no running run) reuses `execute` and `finish`, which change status only for RUNNING workflows.
+  - UI: **Re-run checks**, a "Re-check" badge and "Re-check passed: …".
+- **9.24 version changes (ADR-0069):** `ProjectWorkspaces.changes_since_seed` (git diff from the seed commit) is stored in `project_packages.changes` (migration 0040) and shown in the build report ("Changes from the previous version") and in Deliverables (expandable).
+- **9.25 flow editing (ADR-0070):** `PATCH …/ui-flows` (MEMBER, revision; web projects; PLANNING, AWAITING_APPROVAL, READY, PAUSED or BLOCKED; `FLOWS_NOT_EDITABLE` otherwise; event `PROJECT_FLOWS_UPDATED`, migration 0041). The **Edit flows** editor is on the project page.
+- **9.26 live smoke test (ADR-0071):** `scripts/live-smoke.ps1` and `scripts/live_smoke.py`.
+- **Tests:**
+  - Backend: `test_integration_recheck.py` (a failing re-check changes nothing; one at a time; the API); `changes_since_seed` unit test; the change project's package lists its changes through the API; the report section; `test_flow_editing.py`.
+  - Frontend: re-check button and summary; `PackageChanges`; `flow-editor.test.tsx` (cleaning; editing a blocked project's flow saves with the revision; read-only while running).
+- **Checks:**
+  - Backend gate alone: **1406 passed, 2 skipped** (15 min 48 s). The 9.23 and 9.24 code was also covered by a separate gate (1403 passed).
+  - Frontend: lint, typecheck, `npm test` **219/219**, and `npm run build` passed.
+- **Commits:** 9.23–9.25 are one commit, because they touch the same files (workflow service, project page, API types) and partial staging is unavailable here; 9.26 is separate.
 
 ## Steps 9.21 and 9.22 — project page clarity and a run guide (ADR-0067, 2026-11-28)
 - **9.21 project page:**

@@ -16,8 +16,14 @@ import { PROJECT_PHASES } from "@/lib/api/types";
 import { createQueryClient } from "@/lib/query-client";
 import { WorkspaceProvider } from "@/lib/workspace";
 
-import { Deliverables } from "./deliverables";
-import { describeRemaining, formatRemainingRange, PHASE_LABELS, progressIsLive, projectName } from "./phase";
+import { Deliverables, PackageChanges } from "./deliverables";
+import {
+  describeRemaining,
+  formatRemainingRange,
+  PHASE_LABELS,
+  progressIsLive,
+  projectName,
+} from "./phase";
 import { ProjectCreateView } from "./project-create-view";
 import { ProjectDetailView } from "./project-detail-view";
 import { PhaseBadge, ProgressSummary } from "./project-progress";
@@ -33,13 +39,18 @@ vi.mock("next/navigation", () => ({
 }));
 
 function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 function renderWith(ui: React.ReactNode, role: WorkspaceRole = "MEMBER") {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <WorkspaceProvider value={{ id: "ws-1", name: "W", role }}>{ui}</WorkspaceProvider>
+      <WorkspaceProvider value={{ id: "ws-1", name: "W", role }}>
+        {ui}
+      </WorkspaceProvider>
     </QueryClientProvider>,
   );
 }
@@ -48,7 +59,13 @@ const PROGRESS: ProjectProgress = {
   phase: "BUILDING",
   percent: 42,
   explanation: "5 of 12 weighted points verified complete.",
-  tasks: { total: 6, completed: 2, in_progress: 1, waiting: 3, needs_attention: 0 },
+  tasks: {
+    total: 6,
+    completed: 2,
+    in_progress: 1,
+    waiting: 3,
+    needs_attention: 0,
+  },
   completed_weight: 5,
   total_weight: 12,
   integration: "pending",
@@ -86,7 +103,11 @@ const WORKFLOW: Workflow = {
   started_at: null,
   completed_at: null,
   kind: "SOFTWARE_PROJECT",
-  project_spec: { name: "Todo API", stack_profile: "python-fastapi", architecture: "One service." },
+  project_spec: {
+    name: "Todo API",
+    stack_profile: "python-fastapi",
+    architecture: "One service.",
+  },
 };
 
 function pkg(extra: Partial<ProjectPackage> = {}): ProjectPackage {
@@ -137,22 +158,40 @@ describe("phase and estimate rules", () => {
 
   it("gives the API's explanation instead of numbers without confidence", () => {
     expect(
-      describeRemaining({ low_seconds: null, high_seconds: null, confidence: "none", samples: 0, explanation: "No task has finished yet." }),
-    ).toEqual({ range: null, confidence: null, explanation: "No task has finished yet." });
+      describeRemaining({
+        low_seconds: null,
+        high_seconds: null,
+        confidence: "none",
+        samples: 0,
+        explanation: "No task has finished yet.",
+      }),
+    ).toEqual({
+      range: null,
+      confidence: null,
+      explanation: "No task has finished yet.",
+    });
   });
 
   it("polls until finished, and after completion only while a package is being made", () => {
     expect(progressIsLive(PROGRESS)).toBe(true);
-    expect(progressIsLive({ ...PROGRESS, phase: "COMPLETED", package: "ready" })).toBe(false);
-    expect(progressIsLive({ ...PROGRESS, phase: "COMPLETED", package: "running" })).toBe(true);
+    expect(
+      progressIsLive({ ...PROGRESS, phase: "COMPLETED", package: "ready" }),
+    ).toBe(false);
+    expect(
+      progressIsLive({ ...PROGRESS, phase: "COMPLETED", package: "running" }),
+    ).toBe(true);
     expect(progressIsLive({ ...PROGRESS, phase: "CANCELLED" })).toBe(false);
     expect(progressIsLive(undefined)).toBe(false);
   });
 
   it("names a project after its spec, else its prompt", () => {
     expect(projectName(WORKFLOW)).toBe("Todo API");
-    expect(projectName({ prompt: "  Build\n a   shop ", project_spec: null })).toBe("Build a shop");
-    expect(projectName({ prompt: "x".repeat(100), project_spec: null })).toHaveLength(80);
+    expect(
+      projectName({ prompt: "  Build\n a   shop ", project_spec: null }),
+    ).toBe("Build a shop");
+    expect(
+      projectName({ prompt: "x".repeat(100), project_spec: null }),
+    ).toHaveLength(80);
   });
 });
 
@@ -165,9 +204,15 @@ describe("ProgressSummary", () => {
     expect(bar).toHaveAttribute("aria-valuemax", "100");
     expect(bar).toHaveAttribute("aria-valuetext", "42% (estimate)");
     expect(screen.getByText("Estimate")).toBeInTheDocument();
-    expect(screen.getByText("5 of 12 weighted points verified complete.")).toBeInTheDocument();
-    expect(screen.getByTestId("remaining-time")).toHaveTextContent("about 4–9 min (low confidence)");
-    expect(screen.getByLabelText("Task counts")).toHaveTextContent("Total6Completed2In progress1Waiting3Need attention0");
+    expect(
+      screen.getByText("5 of 12 weighted points verified complete."),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("remaining-time")).toHaveTextContent(
+      "about 4–9 min (low confidence)",
+    );
+    expect(screen.getByLabelText("Task counts")).toHaveTextContent(
+      "Total6Completed2In progress1Waiting3Need attention0",
+    );
   });
 
   it("explains a missing estimate instead of inventing one", () => {
@@ -175,7 +220,13 @@ describe("ProgressSummary", () => {
       <ProgressSummary
         progress={{
           ...PROGRESS,
-          remaining: { low_seconds: null, high_seconds: null, confidence: "none", samples: 0, explanation: "No task has finished yet." },
+          remaining: {
+            low_seconds: null,
+            high_seconds: null,
+            confidence: "none",
+            samples: 0,
+            explanation: "No task has finished yet.",
+          },
         }}
       />,
     );
@@ -196,24 +247,43 @@ describe("Deliverables", () => {
     renderWith(
       <Deliverables
         workflowId="wf-1"
-        packages={[pkg({ id: "p-2", label: "PARTIAL", archive_artifact_id: "a-2", report_artifact_id: "r-2" }), pkg()]}
+        packages={[
+          pkg({
+            id: "p-2",
+            label: "PARTIAL",
+            archive_artifact_id: "a-2",
+            report_artifact_id: "r-2",
+          }),
+          pkg(),
+        ]}
       />,
     );
     const partial = screen.getByRole("listitem", { name: "Partial package" });
-    expect(partial).toHaveTextContent("Partial: this state did not pass the integration checks.");
-    expect(within(partial).getByRole("link", { name: "Download ZIP" })).toHaveAttribute(
+    expect(partial).toHaveTextContent(
+      "Partial: this state did not pass the integration checks.",
+    );
+    expect(
+      within(partial).getByRole("link", { name: "Download ZIP" }),
+    ).toHaveAttribute(
       "href",
       "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/a-2/download",
     );
 
     const verified = screen.getByRole("listitem", { name: "Verified package" });
-    expect(verified).toHaveTextContent("This state passed every integration check.");
+    expect(verified).toHaveTextContent(
+      "This state passed every integration check.",
+    );
     expect(verified).toHaveTextContent("14 files · 2 excluded");
     expect(verified).not.toHaveTextContent("Partial:");
     const zip = within(verified).getByRole("link", { name: "Download ZIP" });
-    expect(zip).toHaveAttribute("href", "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/a-1/download");
+    expect(zip).toHaveAttribute(
+      "href",
+      "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/a-1/download",
+    );
     expect(zip).toHaveAttribute("download");
-    expect(within(verified).getByRole("link", { name: "Build report" })).toHaveAttribute(
+    expect(
+      within(verified).getByRole("link", { name: "Build report" }),
+    ).toHaveAttribute(
       "href",
       "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/r-1/download",
     );
@@ -223,14 +293,48 @@ describe("Deliverables", () => {
     renderWith(
       <Deliverables
         workflowId="wf-1"
-        packages={[pkg({ status: "FAILED", label: "PARTIAL", error_code: "SECRET_DETECTED", archive_artifact_id: null, report_artifact_id: null })]}
+        packages={[
+          pkg({
+            status: "FAILED",
+            label: "PARTIAL",
+            error_code: "SECRET_DETECTED",
+            archive_artifact_id: null,
+            report_artifact_id: null,
+          }),
+        ]}
       />,
     );
     const item = screen.getByRole("listitem", { name: "Partial package" });
     expect(item).toHaveTextContent("Failed");
     expect(item).toHaveTextContent("SECRET_DETECTED");
-    expect(item).toHaveTextContent("A likely secret was found in the project; nothing was packaged.");
+    expect(item).toHaveTextContent(
+      "A likely secret was found in the project; nothing was packaged.",
+    );
     expect(within(item).queryByRole("link")).toBeNull();
+  });
+});
+
+describe("PackageChanges", () => {
+  it("summarises and lists what a change project changed", async () => {
+    render(
+      <PackageChanges
+        changes={{
+          added: ["src/new.py"],
+          changed: ["README.md", "app.js"],
+          removed: [],
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Changes from the previous version: 1 added, 2 changed, 0 removed",
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByText(/Changes from the previous version/),
+    );
+    expect(screen.getByText("src/new.py")).toBeInTheDocument();
+    expect(screen.queryByText("Removed")).toBeNull();
   });
 });
 
@@ -251,30 +355,50 @@ describe("ProjectCreateView", () => {
     const fetchMock = vi.fn(async () => json(500, {}));
     vi.stubGlobal("fetch", fetchMock);
     renderWith(<ProjectCreateView />);
-    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create project" }),
+    );
     expect(await screen.findByText("Describe the goal.")).toBeInTheDocument();
-    expect(screen.getByLabelText("What should it build?")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("What should it build?")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("creates a SOFTWARE_PROJECT with an idempotency key and opens the project", async () => {
-    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () =>
-      json(201, { ...WORKFLOW, id: "wf-9" }),
-    );
+    const fetchMock = vi.fn<
+      (url: string, init: RequestInit) => Promise<Response>
+    >(async () => json(201, { ...WORKFLOW, id: "wf-9" }));
     vi.stubGlobal("fetch", fetchMock);
     renderWith(<ProjectCreateView />);
     expect(screen.getByText("Advanced settings")).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("What should it build?"), "A todo API");
-    await userEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await userEvent.type(
+      screen.getByLabelText("What should it build?"),
+      "A todo API",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create project" }),
+    );
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/w/ws-1/projects/wf-9"));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/w/ws-1/projects/wf-9"),
+    );
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toMatch(/\/api\/v1\/workspaces\/ws-1\/workflows$/);
     expect(init.method).toBe("POST");
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
-    expect(body).toMatchObject({ prompt: "A todo API", kind: "SOFTWARE_PROJECT" });
-    expect(body.settings).toMatchObject({ autonomy_policy: "approval_required", max_parallel_tasks: 3 });
-    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(body).toMatchObject({
+      prompt: "A todo API",
+      kind: "SOFTWARE_PROJECT",
+    });
+    expect(body.settings).toMatchObject({
+      autonomy_policy: "approval_required",
+      max_parallel_tasks: 3,
+    });
+    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toMatch(
+      /^[0-9a-f-]{36}$/,
+    );
   });
 
   it("is not offered to viewers", () => {
@@ -286,18 +410,31 @@ describe("ProjectCreateView", () => {
 describe("ProjectsListView", () => {
   it("lists only software projects and invites creating the first one", async () => {
     const empty: Page<Workflow> = { items: [], total: 0, limit: 20, offset: 0 };
-    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => json(200, empty));
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
+      json(200, empty),
+    );
     vi.stubGlobal("fetch", fetchMock);
     renderWith(<ProjectsListView />);
     expect(await screen.findByText("No projects yet")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "New project" }).at(-1)).toHaveAttribute("href", "/w/ws-1/projects/new");
-    expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/workspaces\/ws-1\/workflows\?.*kind=SOFTWARE_PROJECT/);
+    expect(
+      screen.getAllByRole("link", { name: "New project" }).at(-1),
+    ).toHaveAttribute("href", "/w/ws-1/projects/new");
+    expect(String(fetchMock.mock.calls[0]![0])).toMatch(
+      /\/workspaces\/ws-1\/workflows\?.*kind=SOFTWARE_PROJECT/,
+    );
   });
 
   it("names projects after their spec and links to the project page", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json(200, { items: [WORKFLOW], total: 1, limit: 20, offset: 0 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json(200, { items: [WORKFLOW], total: 1, limit: 20, offset: 0 }),
+      ),
+    );
     renderWith(<ProjectsListView />);
-    expect(await screen.findByRole("link", { name: "Todo API" })).toHaveAttribute("href", "/w/ws-1/projects/wf-1");
+    expect(
+      await screen.findByRole("link", { name: "Todo API" }),
+    ).toHaveAttribute("href", "/w/ws-1/projects/wf-1");
   });
 });
 
@@ -320,7 +457,12 @@ describe("ProjectDetailView", () => {
     status: "FAILED",
     checks: [
       { name: "install", outcome: "passed", exit_code: 0, duration_ms: 1200 },
-      { name: "test", outcome: "failed", exit_code: 1, output: "<script>alert(1)</script> 1 failed" },
+      {
+        name: "test",
+        outcome: "failed",
+        exit_code: 1,
+        output: "<script>alert(1)</script> 1 failed",
+      },
     ],
     error_code: null,
     created_at: new Date().toISOString(),
@@ -328,11 +470,14 @@ describe("ProjectDetailView", () => {
   };
 
   function stubApi(progress: ProjectProgress) {
-    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) => {
+    const fetchMock = vi.fn<
+      (url: string, init?: RequestInit) => Promise<Response>
+    >(async (url) => {
       const path = new URL(url).pathname;
       if (path.endsWith("/workflows/wf-1")) return json(200, WORKFLOW);
       if (path.endsWith("/progress")) return json(200, progress);
-      if (path.endsWith("/tasks")) return json(200, { items: [task], total: 1, limit: 100, offset: 0 });
+      if (path.endsWith("/tasks"))
+        return json(200, { items: [task], total: 1, limit: 100, offset: 0 });
       if (path.endsWith("/integrations")) return json(200, [run]);
       if (path.endsWith("/packages")) return json(200, []);
       return json(404, {});
@@ -345,32 +490,56 @@ describe("ProjectDetailView", () => {
     stubApi({ ...PROGRESS, phase: "NEEDS_ATTENTION", open_requests: 2 });
     renderWith(<ProjectDetailView />, "ADMIN");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Todo API" })).toBeInTheDocument();
-    expect(screen.getByText("Build a <b>todo</b> API with FastAPI")).toBeInTheDocument();
-    expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuenow", "42");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Todo API" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Build a <b>todo</b> API with FastAPI"),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "42",
+    );
     expect(screen.getAllByText("Needs attention").length).toBeGreaterThan(0);
-    expect(screen.getByText(/2 open requests are waiting for a person/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open requests" })).toHaveAttribute("href", "/w/ws-1/requests");
-    expect(screen.getAllByRole("link", { name: "Plan & controls" })[0]).toHaveAttribute("href", "/w/ws-1/workflows/wf-1");
+    expect(
+      screen.getByText(/2 open requests are waiting for a person/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open requests" })).toHaveAttribute(
+      "href",
+      "/w/ws-1/requests",
+    );
+    expect(
+      screen.getAllByRole("link", { name: "Plan & controls" })[0],
+    ).toHaveAttribute("href", "/w/ws-1/workflows/wf-1");
 
     expect(await screen.findByText("Create the API")).toBeInTheDocument();
     expect(screen.getByText("app/main.py, app/models.py")).toBeInTheDocument();
 
     const integration = screen.getByRole("region", { name: "Integration" });
-    const output = await within(integration).findByText("<script>alert(1)</script> 1 failed");
+    const output = await within(integration).findByText(
+      "<script>alert(1)</script> 1 failed",
+    );
     expect(output.tagName).toBe("PRE");
     expect(integration.querySelector("script")).toBeNull();
 
     // BLOCKED + ADMIN: the partial package action is offered, behind a confirmation.
-    await userEvent.click(screen.getByRole("button", { name: "Package current state (partial)" }));
-    expect(await screen.findByRole("alertdialog")).toHaveTextContent("labelled PARTIAL unless");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Package current state (partial)" }),
+    );
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "labelled PARTIAL unless",
+    );
   });
 
   it("hides the package action from members", async () => {
     stubApi(PROGRESS);
     renderWith(<ProjectDetailView />, "MEMBER");
-    expect(await screen.findByRole("heading", { level: 1, name: "Todo API" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Package current state (partial)" })).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Todo API" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Package current state (partial)" }),
+    ).toBeNull();
     expect(screen.queryByText(/waiting for a person/)).toBeNull();
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
   });
@@ -380,25 +549,42 @@ describe("ProjectDetailView", () => {
     const base = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (url, init) => {
       const path = new URL(url).pathname;
-      if (path.endsWith("/transitions")) return json(200, { ...WORKFLOW, status: "CANCELLED", revision: 5 });
+      if (path.endsWith("/transitions"))
+        return json(200, { ...WORKFLOW, status: "CANCELLED", revision: 5 });
       if (init?.method === "DELETE") return new Response(null, { status: 204 });
       return base(url, init);
     });
     renderWith(<ProjectDetailView />, "ADMIN");
 
     // BLOCKED is still at work, so the action cancels first.
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel & delete" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel & delete" }),
+    );
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("cancels its work, then deletes it");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel & delete" }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel & delete" }),
+    );
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/w/ws-1/projects"));
-    const calls = fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== "GET");
-    expect(calls.map(([url, init]) => [init?.method, new URL(url).pathname + new URL(url).search])).toEqual([
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/w/ws-1/projects"),
+    );
+    const calls = fetchMock.mock.calls.filter(
+      ([, init]) => init?.method && init.method !== "GET",
+    );
+    expect(
+      calls.map(([url, init]) => [
+        init?.method,
+        new URL(url).pathname + new URL(url).search,
+      ]),
+    ).toEqual([
       ["POST", "/api/v1/workspaces/ws-1/workflows/wf-1/transitions"],
       ["DELETE", "/api/v1/workspaces/ws-1/workflows/wf-1?revision=5"],
     ]);
-    expect(JSON.parse(String(calls[0][1]?.body))).toEqual({ to_status: "CANCELLED", revision: 4 });
+    expect(JSON.parse(String(calls[0][1]?.body))).toEqual({
+      to_status: "CANCELLED",
+      revision: 4,
+    });
   });
 });
 
@@ -406,15 +592,25 @@ describe("change requests", () => {
   const completed: Workflow = { ...WORKFLOW, status: "COMPLETED" };
 
   function stub(workflow: Workflow) {
-    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
+    const fetchMock = vi.fn<
+      (url: string, init?: RequestInit) => Promise<Response>
+    >(async (url, init) => {
       const path = new URL(url).pathname;
       if (init?.method === "POST" && path.endsWith("/changes")) {
-        return json(201, { ...completed, id: "wf-2", status: "PENDING", base_workflow_id: "wf-1" });
+        return json(201, {
+          ...completed,
+          id: "wf-2",
+          status: "PENDING",
+          base_workflow_id: "wf-1",
+        });
       }
       if (path.endsWith("/workflows/wf-1")) return json(200, workflow);
-      if (path.endsWith("/progress")) return json(200, { ...PROGRESS, phase: "COMPLETED", percent: 100 });
-      if (path.endsWith("/tasks")) return json(200, { items: [], total: 0, limit: 100, offset: 0 });
-      if (path.endsWith("/integrations") || path.endsWith("/packages")) return json(200, []);
+      if (path.endsWith("/progress"))
+        return json(200, { ...PROGRESS, phase: "COMPLETED", percent: 100 });
+      if (path.endsWith("/tasks"))
+        return json(200, { items: [], total: 0, limit: 100, offset: 0 });
+      if (path.endsWith("/integrations") || path.endsWith("/packages"))
+        return json(200, []);
       return json(404, {});
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -424,35 +620,89 @@ describe("change requests", () => {
   it("starts a change project from a completed project, with an idempotency key", async () => {
     const fetchMock = stub(completed);
     renderWith(<ProjectDetailView />, "MEMBER");
-    const region = await screen.findByRole("region", { name: "Request a change" });
-    await userEvent.click(within(region).getByRole("button", { name: "Request change" }));
-    expect(within(region).getByText("Describe the change first.")).toBeInTheDocument();
+    const region = await screen.findByRole("region", {
+      name: "Request a change",
+    });
+    await userEvent.click(
+      within(region).getByRole("button", { name: "Request change" }),
+    );
+    expect(
+      within(region).getByText("Describe the change first."),
+    ).toBeInTheDocument();
 
-    await userEvent.type(within(region).getByLabelText("What should change?"), "Add a checkout page");
-    await userEvent.click(within(region).getByRole("button", { name: "Request change" }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/w/ws-1/projects/wf-2"));
-    const [url, init] = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
-    expect(new URL(url).pathname).toBe("/api/v1/workspaces/ws-1/workflows/wf-1/changes");
-    expect(JSON.parse(String(init?.body))).toEqual({ prompt: "Add a checkout page" });
+    await userEvent.type(
+      within(region).getByLabelText("What should change?"),
+      "Add a checkout page",
+    );
+    await userEvent.click(
+      within(region).getByRole("button", { name: "Request change" }),
+    );
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/w/ws-1/projects/wf-2"),
+    );
+    const [url, init] = fetchMock.mock.calls.find(
+      ([, i]) => i?.method === "POST",
+    )!;
+    expect(new URL(url).pathname).toBe(
+      "/api/v1/workspaces/ws-1/workflows/wf-1/changes",
+    );
+    expect(JSON.parse(String(init?.body))).toEqual({
+      prompt: "Add a checkout page",
+    });
     expect(new Headers(init?.headers).get("Idempotency-Key")).toBeTruthy();
   });
 
-  it("is offered only on completed projects and links a change to its base", async () => {
-    stub({ ...WORKFLOW, base_workflow_id: "wf-0", base_head_sha: "0123456789abcdef" });
-    renderWith(<ProjectDetailView />, "MEMBER");
-    expect(await screen.findByRole("heading", { level: 1, name: "Todo API" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Request a change" })).toBeNull();
-    const versions = await screen.findByRole("region", { name: "Versions" });
-    expect(within(versions).getByRole("link", { name: "the previous version" })).toHaveAttribute(
-      "href",
-      "/w/ws-1/projects/wf-0",
+  it("re-runs the checks of a completed project", async () => {
+    const fetchMock = stub(completed);
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) =>
+      init?.method === "POST" &&
+      new URL(url).pathname.endsWith("/integrations/recheck")
+        ? new Response(null, { status: 202 })
+        : base(url, init),
     );
+    renderWith(<ProjectDetailView />, "MEMBER");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Re-run checks" }),
+    );
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            init?.method === "POST" &&
+            new URL(url).pathname.endsWith("/integrations/recheck"),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("is offered only on completed projects and links a change to its base", async () => {
+    stub({
+      ...WORKFLOW,
+      base_workflow_id: "wf-0",
+      base_head_sha: "0123456789abcdef",
+    });
+    renderWith(<ProjectDetailView />, "MEMBER");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Todo API" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Request a change" }),
+    ).toBeNull();
+    const versions = await screen.findByRole("region", { name: "Versions" });
+    expect(
+      within(versions).getByRole("link", { name: "the previous version" }),
+    ).toHaveAttribute("href", "/w/ws-1/projects/wf-0");
     expect(within(versions).getByText("0123456789")).toBeInTheDocument();
   });
 });
 
 describe("UiPreview", () => {
-  const run = (id: string, previewId: string | null, outcome: "passed" | "failed" = "passed") => ({
+  const run = (
+    id: string,
+    previewId: string | null,
+    outcome: "passed" | "failed" = "passed",
+  ) => ({
     id,
     workflow_id: "wf-1",
     head_sha: "a".repeat(40),
@@ -469,8 +719,15 @@ describe("UiPreview", () => {
 
   it("shows the newest screenshot from the artifacts API, and nothing without one", () => {
     expect(latestPreview([run("r-1", null)])).toBeNull();
-    renderWith(<UiPreview workflowId="wf-1" runs={[run("r-2", "img-2", "failed"), run("r-1", "img-1")]} />);
-    const image = screen.getByRole("img", { name: /Screenshot of the project's web page/ });
+    renderWith(
+      <UiPreview
+        workflowId="wf-1"
+        runs={[run("r-2", "img-2", "failed"), run("r-1", "img-1")]}
+      />,
+    );
+    const image = screen.getByRole("img", {
+      name: /Screenshot of the project's web page/,
+    });
     expect(image).toHaveAttribute(
       "src",
       "http://localhost:8000/api/v1/workspaces/ws-1/workflows/wf-1/artifacts/img-2/download",

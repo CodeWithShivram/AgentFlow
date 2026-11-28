@@ -45,6 +45,7 @@ from app.models import (
     WorkspaceApplication,
     WorkspaceApplicationStatus,
 )
+from app.models.project_integration import GATE, RECHECK
 from app.projects import integration_rework
 from app.projects.profiles import PROFILES
 from app.projects.workspace import ProjectWorkspaces, WorkspaceError
@@ -130,6 +131,7 @@ def latest_integration(session: Session, workflow: Workflow) -> ProjectIntegrati
         .where(
             ProjectIntegration.workflow_id == workflow.id,
             ProjectIntegration.workspace_id == workflow.workspace_id,
+            ProjectIntegration.purpose == GATE,  # re-checks never decide (ADR-0068)
         )
         .order_by(ProjectIntegration.created_at.desc(), ProjectIntegration.id.desc())
         .limit(1)
@@ -185,6 +187,73 @@ def claim(
         stack_profile=str(profile),
         status=IntegrationStatus.RUNNING,
         checks=[],
+    )
+    session.add(integration)
+    session.commit()
+    return IntegrationJob(
+        integration_id=integration.id,
+        workspace_id=workflow.workspace_id,
+        workflow_id=workflow.id,
+        head_sha=head,
+        stack_profile=str(profile),
+        project_path=project,
+        ui_flows=list((workflow.project_spec or {}).get("ui_flows") or []),
+    )
+
+
+RECHECK_CONSUMER = "projects.recheck"
+
+
+def claim_recheck(
+    session: Session,
+    workspaces: ProjectWorkspaces,
+    *,
+    event_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    workflow_id: uuid.UUID,
+) -> IntegrationJob | str:
+    """Starts a re-check of a completed project (ADR-0068): a RUNNING run with purpose
+    `recheck` at the workspace's current commit. `finish` changes no status for it, because the
+    workflow is not RUNNING, and gate readers ignore re-checks."""
+    if not outbox.record_consumed(session, event_id=event_id, consumer=RECHECK_CONSUMER):
+        session.rollback()
+        return "duplicate"
+    workflow = _lock(session, workspace_id, workflow_id)
+    profile = (workflow.project_spec or {}).get("stack_profile") if workflow else None
+    if (
+        workflow is None
+        or workflow.deleted_at is not None
+        or workflow.kind != WorkflowKind.SOFTWARE_PROJECT
+        or workflow.status != WorkflowStatus.COMPLETED
+        or profile not in PROFILES
+    ):
+        session.commit()
+        return "stale"
+    running = session.execute(
+        select(ProjectIntegration.id).where(
+            ProjectIntegration.workflow_id == workflow.id,
+            ProjectIntegration.workspace_id == workflow.workspace_id,
+            ProjectIntegration.status == IntegrationStatus.RUNNING,
+        )
+    ).first()
+    if running is not None:
+        session.commit()
+        return "running"
+    try:
+        project = workspaces.project_path(workflow.workspace_id, workflow.id)
+        head = workspaces.head(project)
+    except WorkspaceError:
+        session.commit()
+        return "stale"
+    integration = ProjectIntegration(
+        id=uuid.uuid4(),
+        workspace_id=workflow.workspace_id,
+        workflow_id=workflow.id,
+        head_sha=head,
+        stack_profile=str(profile),
+        status=IntegrationStatus.RUNNING,
+        checks=[],
+        purpose=RECHECK,
     )
     session.add(integration)
     session.commit()

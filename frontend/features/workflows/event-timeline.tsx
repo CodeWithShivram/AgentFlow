@@ -28,6 +28,7 @@ const BY_TYPE: Record<string, EventCategory> = {
   PLAN_GENERATION_FAILED: "planning",
   PLAN_CREATED: "planning",
   PLAN_CONFIRMED: "planning",
+  PROJECT_FLOWS_UPDATED: "planning",
   AGENT_SUBMITTED: "verification",
   VERIFICATION_STARTED: "verification",
   VERIFICATION_PASSED: "verification",

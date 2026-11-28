@@ -9,8 +9,10 @@ a passing gate). Append-only.
 import uuid
 from datetime import datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, created_at_column, str_enum, uuid_pk
@@ -69,3 +71,6 @@ class ProjectPackage(Base):
         ForeignKey("users.id", ondelete="RESTRICT")
     )
     created_at: Mapped[datetime] = created_at_column()
+    # Change projects (ADR-0069): {"added", "changed", "removed": [paths]} against the files the
+    # project started from (its base's verified commit); NULL for other projects.
+    changes: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))

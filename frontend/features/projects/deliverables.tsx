@@ -18,11 +18,18 @@ import { useWorkspace } from "@/lib/workspace";
 import { packageErrorHelp } from "./phase";
 
 /** Packages of the project (ADR-0052), newest first, with download links for ready ones. */
-export function Deliverables({ workflowId, packages }: { workflowId: Uuid; packages: ProjectPackage[] }) {
+export function Deliverables({
+  workflowId,
+  packages,
+}: {
+  workflowId: Uuid;
+  packages: ProjectPackage[];
+}) {
   if (packages.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No packages yet. A verified ZIP is made automatically once the project passes integration.
+        No packages yet. A verified ZIP is made automatically once the project
+        passes integration.
       </p>
     );
   }
@@ -35,40 +42,63 @@ export function Deliverables({ workflowId, packages }: { workflowId: Uuid; packa
   );
 }
 
-function PackageItem({ workflowId, pkg }: { workflowId: Uuid; pkg: ProjectPackage }) {
+function PackageItem({
+  workflowId,
+  pkg,
+}: {
+  workflowId: Uuid;
+  pkg: ProjectPackage;
+}) {
   const workspace = useWorkspace();
-  const href = (artifactId: Uuid) => api.projects.artifactDownloadUrl(workspace.id, workflowId, artifactId);
+  const href = (artifactId: Uuid) =>
+    api.projects.artifactDownloadUrl(workspace.id, workflowId, artifactId);
   const verified = pkg.label === "VERIFIED";
   return (
-    <li className="space-y-2 rounded-lg border p-3" aria-label={`${verified ? "Verified" : "Partial"} package`}>
+    <li
+      className="space-y-2 rounded-lg border p-3"
+      aria-label={`${verified ? "Verified" : "Partial"} package`}
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <ToneBadge tone={verified ? "success" : "warning"}>{verified ? "Verified" : "Partial"}</ToneBadge>
-        {pkg.status === "FAILED" ? <ToneBadge tone="danger">Failed</ToneBadge> : null}
+        <ToneBadge tone={verified ? "success" : "warning"}>
+          {verified ? "Verified" : "Partial"}
+        </ToneBadge>
+        {pkg.status === "FAILED" ? (
+          <ToneBadge tone="danger">Failed</ToneBadge>
+        ) : null}
         <span className="text-muted-foreground">
-          {formatDateTime(pkg.created_at)} · commit <code>{pkg.head_sha.slice(0, 10)}</code>
+          {formatDateTime(pkg.created_at)} · commit{" "}
+          <code>{pkg.head_sha.slice(0, 10)}</code>
         </span>
       </div>
 
       {pkg.status === "FAILED" ? (
         <p className="text-sm text-destructive">
-          {pkg.error_code ? <code className="mr-1">{pkg.error_code}</code> : null}
+          {pkg.error_code ? (
+            <code className="mr-1">{pkg.error_code}</code>
+          ) : null}
           {packageErrorHelp(pkg.error_code)}
         </p>
       ) : (
         <>
           {verified ? (
-            <p className="text-sm text-muted-foreground">This state passed every integration check.</p>
+            <p className="text-sm text-muted-foreground">
+              This state passed every integration check.
+            </p>
           ) : (
             <p className="flex items-start gap-1.5 text-sm text-amber-800 dark:text-amber-300">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-              Partial: this state did not pass the integration checks. It may be incomplete or may not
-              build or run.
+              <AlertTriangleIcon
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden
+              />
+              Partial: this state did not pass the integration checks. It may be
+              incomplete or may not build or run.
             </p>
           )}
           <p className="text-sm">
             {pkg.file_count} {pkg.file_count === 1 ? "file" : "files"}
             {pkg.excluded_count > 0 ? ` · ${pkg.excluded_count} excluded` : ""}
           </p>
+          {pkg.changes ? <PackageChanges changes={pkg.changes} /> : null}
           <div className="flex flex-wrap gap-2">
             {pkg.archive_artifact_id ? (
               <Button size="sm" asChild>
@@ -93,13 +123,59 @@ function PackageItem({ workflowId, pkg }: { workflowId: Uuid; pkg: ProjectPackag
   );
 }
 
+/** What a change project's package changed against the previous version (ADR-0069). */
+export function PackageChanges({
+  changes,
+}: {
+  changes: NonNullable<ProjectPackage["changes"]>;
+}) {
+  const groups = [
+    ["Added", changes.added],
+    ["Changed", changes.changed],
+    ["Removed", changes.removed],
+  ] as const;
+  const summary = groups
+    .map(([label, paths]) => `${paths.length} ${label.toLowerCase()}`)
+    .join(", ");
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer">
+        Changes from the previous version: {summary}
+      </summary>
+      <dl className="mt-1 space-y-1 pl-4">
+        {groups
+          .filter(([, paths]) => paths.length > 0)
+          .map(([label, paths]) => (
+            <div key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd>
+                <ul className="list-disc pl-5 font-mono text-xs">
+                  {paths.map((path) => (
+                    <li key={path}>{path}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ))}
+      </dl>
+    </details>
+  );
+}
+
 const PACKAGE_CONFLICTS: Record<string, string> = {
   NOT_A_SOFTWARE_PROJECT: "Only software projects can be packaged.",
-  PACKAGING_NOT_AVAILABLE: "Packaging is available only while the project is blocked, paused or completed.",
+  PACKAGING_NOT_AVAILABLE:
+    "Packaging is available only while the project is blocked, paused or completed.",
 };
 
 /** ADMIN: package the project's current state now. Labelled PARTIAL unless it was verified. */
-export function PackageNowAction({ workflowId, onRequested }: { workflowId: Uuid; onRequested(): void }) {
+export function PackageNowAction({
+  workflowId,
+  onRequested,
+}: {
+  workflowId: Uuid;
+  onRequested(): void;
+}) {
   const workspace = useWorkspace();
   const [open, setOpen] = useState(false);
   const errors = useActionErrors();
@@ -107,12 +183,18 @@ export function PackageNowAction({ workflowId, onRequested }: { workflowId: Uuid
     mutationFn: () => api.projects.requestPackage(workspace.id, workflowId),
     onSuccess: () => {
       setOpen(false);
-      toast.success("Package requested. It appears under Deliverables when ready.");
+      toast.success(
+        "Package requested. It appears under Deliverables when ready.",
+      );
       onRequested();
     },
     onError: (error) => {
       setOpen(false);
-      if (error instanceof ApiError && error.status === 409 && PACKAGE_CONFLICTS[error.code]) {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        PACKAGE_CONFLICTS[error.code]
+      ) {
         toast.error(PACKAGE_CONFLICTS[error.code]);
         return;
       }

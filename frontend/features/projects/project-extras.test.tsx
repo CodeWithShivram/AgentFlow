@@ -33,19 +33,30 @@ function run(changes: Partial<IntegrationRun>): IntegrationRun {
 
 describe("verifiedSummary", () => {
   it("says what a passed run verified, and nothing for other runs", () => {
-    expect(verifiedSummary(run({}))).toBe("Verified: 4 checks passed · 2 user flows");
-    expect(verifiedSummary(run({ checks: [{ name: "compile", outcome: "passed" }] }))).toBe(
-      "Verified: 1 check passed",
+    expect(verifiedSummary(run({}))).toBe(
+      "Verified: 4 checks passed · 2 user flows",
     );
+    expect(
+      verifiedSummary(
+        run({ checks: [{ name: "compile", outcome: "passed" }] }),
+      ),
+    ).toBe("Verified: 1 check passed");
     expect(verifiedSummary(run({ status: "FAILED" }))).toBeNull();
+    expect(verifiedSummary(run({ purpose: "recheck" }))).toBe(
+      "Re-check passed: 4 checks passed · 2 user flows",
+    );
   });
 });
 
 describe("PlannedFlows", () => {
   it("describes each step in words, as plain text", () => {
-    expect(describeStep({ action: "fill", target: "Email", value: "ada@example.com" })).toBe(
-      'Fill "Email" with "ada@example.com"',
-    );
+    expect(
+      describeStep({
+        action: "fill",
+        target: "Email",
+        value: "ada@example.com",
+      }),
+    ).toBe('Fill "Email" with "ada@example.com"');
     render(
       <PlannedFlows
         flows={[
@@ -77,16 +88,25 @@ describe("ProjectVersions", () => {
   } as Workflow;
 
   it("links the previous version and lists newer versions built from this one", async () => {
-    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
-      new Response(
-        JSON.stringify({
-          items: [{ ...WORKFLOW, id: "wf-2", prompt: "Add a checkout", status: "RUNNING", base_workflow_id: "wf-1" }],
-          total: 1,
-          limit: 50,
-          offset: 0,
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                ...WORKFLOW,
+                id: "wf-2",
+                prompt: "Add a checkout",
+                status: "RUNNING",
+                base_workflow_id: "wf-1",
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
     );
     vi.stubGlobal("fetch", fetchMock);
     render(
@@ -97,14 +117,12 @@ describe("ProjectVersions", () => {
       </QueryClientProvider>,
     );
     const region = await screen.findByRole("region", { name: "Versions" });
-    expect(within(region).getByRole("link", { name: "the previous version" })).toHaveAttribute(
-      "href",
-      "/w/ws-1/projects/wf-0",
-    );
-    expect(await within(region).findByRole("link", { name: "Add a checkout" })).toHaveAttribute(
-      "href",
-      "/w/ws-1/projects/wf-2",
-    );
+    expect(
+      within(region).getByRole("link", { name: "the previous version" }),
+    ).toHaveAttribute("href", "/w/ws-1/projects/wf-0");
+    expect(
+      await within(region).findByRole("link", { name: "Add a checkout" }),
+    ).toHaveAttribute("href", "/w/ws-1/projects/wf-2");
     const url = new URL(fetchMock.mock.calls[0][0]);
     expect(url.searchParams.get("base_workflow_id")).toBe("wf-1");
   });

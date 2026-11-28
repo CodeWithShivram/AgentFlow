@@ -250,6 +250,13 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   the optional `MODEL_FALLBACK_NAME`; every attempt writes its own usage row (`MODEL_UNAVAILABLE`). LiteLLM's own
   retries stay off.
 - Run guide (ADR-0067): build reports have a "Run it" section from `package_job.run_commands` (web apps on port 8001).
+- Re-checks (ADR-0068): `project_integrations.purpose` is `gate` or `recheck`; every gate reader filters `purpose == GATE`
+  (latest_integration, engine completion rule, progress, change base). Re-checks run only on COMPLETED projects
+  (`claim_recheck`) and never change status, rework or packages.
+- Version changes (ADR-0069): `project_packages.changes` from `ProjectWorkspaces.changes_since_seed` (git diff from
+  the change project's seed commit, `changes.SEED_MESSAGE`).
+- Flow editing (ADR-0070): `PATCH …/ui-flows` (MEMBER, revision) replaces web projects' flows before the build runs or
+  while PAUSED/BLOCKED; records `PROJECT_FLOWS_UPDATED`.
 - Workflow events are append-only.
 
 ## Security
@@ -268,6 +275,7 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Before a gate, run `scripts/quick.ps1 [-Tests]` (changed files: ruff, mypy, eslint, typecheck, related tests; `-Tests` adds
   backend unit tests, ~40 s). Never run two pytest sessions at once (they share test DB roles; ADR-0065). Tests that
   start Docker containers carry `@pytest.mark.sandbox`.
+- Live smoke test (real model, costs money; ADR-0071): `scripts/live-smoke.ps1` with the stack running.
 - Run all gates: `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` (backend integration tests need `scripts/infra.ps1 up`).
 - Run API: `cd backend; uv run uvicorn app.main:create_app --factory --reload --port 8000 --loop asyncio:SelectorEventLoop`.
   The `--loop` option is mandatory on Windows (async psycopg; ADR-0005). There is no module-level `app`; use the factory.

@@ -12,7 +12,15 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, String
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,6 +32,12 @@ class IntegrationStatus(StrEnum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     NOT_RUN = "NOT_RUN"
+
+
+# Why a run happened (ADR-0068): the integration gate decides a project's status; a re-check
+# runs the current checks on a completed project and never changes its status or packages.
+GATE = "gate"
+RECHECK = "recheck"
 
 
 class ProjectIntegration(Base):
@@ -40,6 +54,7 @@ class ProjectIntegration(Base):
             "(status = 'RUNNING') = (finished_at IS NULL)", name="finished_unless_running"
         ),
         Index("ix_project_integrations_workflow_created", "workflow_id", "created_at"),
+        CheckConstraint("purpose IN ('gate', 'recheck')", name="purpose_known"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -57,3 +72,4 @@ class ProjectIntegration(Base):
     error_code: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at_column()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    purpose: Mapped[str] = mapped_column(String(16), server_default=text("'gate'"), default=GATE)

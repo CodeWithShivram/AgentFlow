@@ -42,6 +42,7 @@ EVENT_ROUTES = {
     outbox.PROJECT_INTEGRATE: ("agentflow.integrate_project", EXECUTION_QUEUE),
     outbox.PROJECT_PACKAGE: ("agentflow.package_project", EXECUTION_QUEUE),
     outbox.WORKFLOW_PURGE: ("agentflow.purge_workflow", EXECUTION_QUEUE),
+    outbox.PROJECT_RECHECK: ("agentflow.recheck_project", EXECUTION_QUEUE),
 }
 # The identifiers each event's task needs; a payload missing one can never be consumed.
 _WORKFLOW_IDS = frozenset({"workspace_id", "workflow_id"})
@@ -56,6 +57,7 @@ REQUIRED_PAYLOAD = {
     outbox.PROJECT_INTEGRATE: _WORKFLOW_IDS,
     outbox.PROJECT_PACKAGE: _WORKFLOW_IDS,
     outbox.WORKFLOW_PURGE: _WORKFLOW_IDS,
+    outbox.PROJECT_RECHECK: _WORKFLOW_IDS,
 }
 _FINISH_ATTEMPTS = 3
 # Default agent timeout (handoff section 6): 600 s. Hard limit gives the soft one room to finish.
@@ -419,3 +421,28 @@ def purge_workflow(event_id: str, workspace_id: str, workflow_id: str) -> str:
         )
     logger.info("workflow purge", extra={"event_id": event_id, "outcome": outcome})
     return outcome
+
+
+@celery_app.task(name="agentflow.recheck_project", soft_time_limit=900, time_limit=960)
+def recheck_project(event_id: str, workspace_id: str, workflow_id: str) -> str:
+    """Re-runs a completed project's checks (ADR-0068); never changes its status."""
+    workspaces = ProjectWorkspaces(settings.project_workspace_root)
+    factory = get_worker_session_factory()
+    with session_scope(factory) as session:
+        job = integration_job.claim_recheck(
+            session,
+            workspaces,
+            event_id=uuid.UUID(event_id),
+            workspace_id=uuid.UUID(workspace_id),
+            workflow_id=uuid.UUID(workflow_id),
+        )
+    if isinstance(job, str):
+        logger.info("project recheck skipped", extra={"event_id": event_id, "outcome": job})
+        return job
+    outcome = integration_job.execute(DockerSandbox(), job)
+    with session_scope(factory) as session:
+        result = integration_job.finish(
+            session, workspaces, job, outcome, storage_from_settings(settings)
+        )
+    logger.info("project recheck", extra={"event_id": event_id, "outcome": result})
+    return result

@@ -35,6 +35,7 @@ from app.models import (
     WorkflowStatus,
 )
 from app.projects import packaging
+from app.projects.changes import SEED_MESSAGE
 from app.projects.integration_job import latest_integration
 from app.projects.profiles import PROFILES, StackProfile
 from app.projects.workspace import ProjectWorkspaces, WorkspaceError
@@ -163,6 +164,12 @@ def run(
         session.commit()
         return "duplicate"
 
+    changes = None
+    if workflow.base_workflow_id is not None:  # ADR-0069: what this version changed
+        try:
+            changes = workspaces.changes_since_seed(project, SEED_MESSAGE)
+        except WorkspaceError:
+            changes = None
     name = safe_filename(str(spec.get("name") or "project"), default="project")
     record = ProjectPackage(
         id=uuid.uuid4(),
@@ -172,6 +179,7 @@ def run(
         head_sha=head,
         label=label,
         requested_by_user_id=requested_by if partial else None,
+        changes=changes,
     )
     checks = [
         {"name": c.get("name"), "outcome": c.get("outcome")}
@@ -194,6 +202,7 @@ def run(
                     checks=checks,
                     setup=setup_commands(profile),
                     run=run_commands(profile, [entry.path for entry in entries]),
+                    changes=changes,
                     entries=entries,
                     excluded=excluded,
                     preview=preview is not None,

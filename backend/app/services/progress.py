@@ -42,6 +42,7 @@ from app.models import (
     WorkflowStatus,
     WorkflowTask,
 )
+from app.models.project_integration import GATE
 from app.services.authorization import WorkspaceAccess
 from app.services.workflows import get_workflow
 
@@ -244,6 +245,7 @@ async def _milestones(session: AsyncSession, workflow: Workflow) -> tuple[Milest
             .where(
                 ProjectIntegration.workspace_id == workflow.workspace_id,
                 ProjectIntegration.workflow_id == workflow.id,
+                ProjectIntegration.purpose == GATE,
             )
             .order_by(ProjectIntegration.created_at.desc(), ProjectIntegration.id.desc())
             .limit(1)

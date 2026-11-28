@@ -1,6 +1,10 @@
 "use client";
 
-import { AlertTriangleIcon, RadioIcon, SlidersHorizontalIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  RadioIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -22,7 +26,9 @@ import { latestPreview, UiPreview } from "./ui-preview";
 import { PACKAGEABLE_STATUSES, projectName } from "./phase";
 import { PhaseBadge, ProgressSummary } from "./project-progress";
 import { ProjectTasks } from "./project-tasks";
-import { PlannedFlows, ProjectVersions } from "./project-extras";
+import { EditablePlannedFlows } from "./flow-editor";
+import { ProjectVersions } from "./project-extras";
+import { RecheckAction } from "./recheck-action";
 import { RequestChange } from "./request-change";
 import { useProject } from "./use-project";
 
@@ -31,10 +37,17 @@ export function ProjectDetailView() {
   const { projectId } = useParams<{ projectId: string }>();
   const isAdmin = useCan("ADMIN");
   const canChange = useCan("MEMBER");
-  const { workflow, progress, tasks, integrations, packages, live, refresh } = useProject(workspace.id, projectId);
+  const { workflow, progress, tasks, integrations, packages, live, refresh } =
+    useProject(workspace.id, projectId);
 
   if (workflow.isPending) return <PageSkeleton />;
-  if (workflow.isError) return <ErrorState error={workflow.error} onRetry={() => void workflow.refetch()} />;
+  if (workflow.isError)
+    return (
+      <ErrorState
+        error={workflow.error}
+        onRetry={() => void workflow.refetch()}
+      />
+    );
   const wf = workflow.data;
   const controlsHref = workspacePath(workspace.id, `workflows/${wf.id}`);
   const name = projectName(wf);
@@ -43,18 +56,32 @@ export function ProjectDetailView() {
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          {progress.data ? <PhaseBadge phase={progress.data.phase} /> : <StatusBadge status={wf.status} />}
+          {progress.data ? (
+            <PhaseBadge phase={progress.data.phase} />
+          ) : (
+            <StatusBadge status={wf.status} />
+          )}
           {live ? (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" aria-live="off">
-              <RadioIcon className="size-3.5 animate-pulse" aria-hidden /> Live updates on
+            <span
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+              aria-live="off"
+            >
+              <RadioIcon className="size-3.5 animate-pulse" aria-hidden /> Live
+              updates on
             </span>
           ) : null}
           {wf.project_spec?.stack_profile ? (
-            <span className="text-xs text-muted-foreground">Stack: {wf.project_spec.stack_profile}</span>
+            <span className="text-xs text-muted-foreground">
+              Stack: {wf.project_spec.stack_profile}
+            </span>
           ) : null}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight break-words">{name}</h1>
-        <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">{wf.prompt}</p>
+        <h1 className="text-2xl font-semibold tracking-tight break-words">
+          {name}
+        </h1>
+        <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
+          {wf.prompt}
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
             <Link href={controlsHref}>
@@ -62,19 +89,34 @@ export function ProjectDetailView() {
               Plan & controls
             </Link>
           </Button>
-          {isAdmin ? <DeleteWorkflowAction workflow={wf} noun="project" /> : null}
+          {isAdmin ? (
+            <DeleteWorkflowAction workflow={wf} noun="project" />
+          ) : null}
         </div>
-        {canChange && AUTOPILOT_STATUSES.has(wf.status) ? <BuildForMe workflow={wf} /> : null}
+        {canChange && AUTOPILOT_STATUSES.has(wf.status) ? (
+          <BuildForMe workflow={wf} />
+        ) : null}
       </header>
 
       {progress.data ? (
-        <NeedsAttention workspaceId={workspace.id} controlsHref={controlsHref} progress={progress.data} />
+        <NeedsAttention
+          workspaceId={workspace.id}
+          controlsHref={controlsHref}
+          progress={progress.data}
+        />
       ) : null}
 
       {progress.isPending ? (
-        <Skeleton className="h-48 w-full" role="status" aria-label="Loading progress" />
+        <Skeleton
+          className="h-48 w-full"
+          role="status"
+          aria-label="Loading progress"
+        />
       ) : progress.isError ? (
-        <ErrorState error={progress.error} onRetry={() => void progress.refetch()} />
+        <ErrorState
+          error={progress.error}
+          onRetry={() => void progress.refetch()}
+        />
       ) : (
         <ProgressSummary progress={progress.data} />
       )}
@@ -89,7 +131,10 @@ export function ProjectDetailView() {
           {tasks.isPending ? (
             <p className="text-sm text-muted-foreground">Loading tasks…</p>
           ) : tasks.isError ? (
-            <ErrorState error={tasks.error} onRetry={() => void tasks.refetch()} />
+            <ErrorState
+              error={tasks.error}
+              onRetry={() => void tasks.refetch()}
+            />
           ) : (
             <ProjectTasks tasks={tasks.data} />
           )}
@@ -104,16 +149,30 @@ export function ProjectDetailView() {
         </CardHeader>
         <CardContent>
           {integrations.isPending ? (
-            <p className="text-sm text-muted-foreground">Loading integration runs…</p>
+            <p className="text-sm text-muted-foreground">
+              Loading integration runs…
+            </p>
           ) : integrations.isError ? (
-            <ErrorState error={integrations.error} onRetry={() => void integrations.refetch()} />
+            <ErrorState
+              error={integrations.error}
+              onRetry={() => void integrations.refetch()}
+            />
           ) : (
-            <IntegrationRuns runs={integrations.data} />
+            <div className="space-y-3">
+              {canChange && wf.status === "COMPLETED" ? (
+                <RecheckAction
+                  workflowId={wf.id}
+                  onRequested={() => void refresh()}
+                />
+              ) : null}
+              <IntegrationRuns runs={integrations.data} />
+            </div>
           )}
         </CardContent>
       </Card>
 
-      {wf.project_spec?.ui_flows?.length ? (
+      {wf.project_spec?.ui_flows?.length ||
+      wf.project_spec?.stack_profile === "python-3.12-web" ? (
         <Card role="region" aria-label="Planned user flows">
           <CardHeader>
             <CardTitle>
@@ -121,7 +180,7 @@ export function ProjectDetailView() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <PlannedFlows flows={wf.project_spec.ui_flows} />
+            <EditablePlannedFlows workflow={wf} canEdit={canChange} />
           </CardContent>
         </Card>
       ) : null}
@@ -162,12 +221,18 @@ export function ProjectDetailView() {
         </CardHeader>
         <CardContent className="space-y-4">
           {isAdmin && PACKAGEABLE_STATUSES.has(wf.status) ? (
-            <PackageNowAction workflowId={wf.id} onRequested={() => void refresh()} />
+            <PackageNowAction
+              workflowId={wf.id}
+              onRequested={() => void refresh()}
+            />
           ) : null}
           {packages.isPending ? (
             <p className="text-sm text-muted-foreground">Loading packages…</p>
           ) : packages.isError ? (
-            <ErrorState error={packages.error} onRetry={() => void packages.refetch()} />
+            <ErrorState
+              error={packages.error}
+              onRetry={() => void packages.refetch()}
+            />
           ) : (
             <Deliverables workflowId={wf.id} packages={packages.data} />
           )}
@@ -186,7 +251,8 @@ function NeedsAttention({
   controlsHref: string;
   progress: ProjectProgress;
 }) {
-  if (progress.phase !== "NEEDS_ATTENTION" && progress.open_requests === 0) return null;
+  if (progress.phase !== "NEEDS_ATTENTION" && progress.open_requests === 0)
+    return null;
   const requests = progress.open_requests;
   return (
     <Alert>
@@ -200,7 +266,10 @@ function NeedsAttention({
           Review it to keep the project moving.
         </p>
         <p className="mt-1 flex flex-wrap gap-x-4">
-          <Link className="underline" href={workspacePath(workspaceId, "requests")}>
+          <Link
+            className="underline"
+            href={workspacePath(workspaceId, "requests")}
+          >
             Open requests
           </Link>
           <Link className="underline" href={controlsHref}>

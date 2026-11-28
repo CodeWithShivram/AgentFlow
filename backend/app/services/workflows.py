@@ -31,11 +31,18 @@ from app.models import (
     WorkflowStatus,
     WorkspaceRole,
 )
+from app.models.project_integration import GATE
 from app.planning.dag import DagReport, analyse_plan
 from app.planning.schema import PlanProposal
+from app.projects.profiles import PROFILES
 from app.repositories import agents as agents_repository
 from app.repositories import workflows as repository
-from app.schemas.workflows import ChangeRequest, WorkflowCreateRequest, WorkflowResponse
+from app.schemas.flows import FlowsUpdateRequest
+from app.schemas.workflows import (
+    ChangeRequest,
+    WorkflowCreateRequest,
+    WorkflowResponse,
+)
 from app.services.authorization import InsufficientRoleError, WorkspaceAccess, role_at_least
 from app.services.idempotency import IdempotencyService, NewRequest, StoredResponse
 from app.services.transitions import (
@@ -70,6 +77,50 @@ class ChangeNotAvailableError(AppError):
     status_code = 409
     code = "CHANGE_NOT_AVAILABLE"
     message = "Only a completed software project whose integration checks passed can be changed."
+
+
+class FlowsNotEditableError(AppError):
+    status_code = 409
+    code = "FLOWS_NOT_EDITABLE"
+    message = (
+        "User flows can be edited on a web project before its build runs, or while it is paused "
+        "or blocked."
+    )
+
+
+# Before the build runs, or while it is stopped; in-flight tasks were given the old flows.
+FLOWS_EDITABLE_STATUSES = frozenset({W.PLANNING, W.AWAITING_APPROVAL, W.READY, W.PAUSED, W.BLOCKED})
+
+
+async def update_ui_flows(
+    session: AsyncSession,
+    access: WorkspaceAccess,
+    workflow_id: uuid.UUID,
+    request: FlowsUpdateRequest,
+) -> Workflow:
+    """Replaces a web project's planned user flows (ADR-0070), under the workflow lock and
+    revision. The browser check uses them on the next integration run."""
+    workflow = await lock_for_change(session, access, workflow_id, request.revision)
+    spec = dict(workflow.project_spec or {})
+    profile = PROFILES.get(str(spec.get("stack_profile")))
+    if (
+        workflow.kind != WorkflowKind.SOFTWARE_PROJECT
+        or profile is None
+        or profile.preview is None
+        or workflow.status not in FLOWS_EDITABLE_STATUSES
+    ):
+        raise FlowsNotEditableError(details={"status": workflow.status.value})
+    spec["ui_flows"] = [flow.model_dump(mode="json", exclude_none=True) for flow in request.flows]
+    workflow.project_spec = spec
+    workflow.revision += 1
+    record_event(
+        session,
+        workflow,
+        WorkflowEventType.PROJECT_FLOWS_UPDATED,
+        payload={"user_id": str(access.user_id), "flows": len(request.flows)},
+    )
+    await session.commit()
+    return workflow
 
 
 class WorkflowActiveError(AppError):
@@ -255,6 +306,7 @@ async def create_change(
             .where(
                 ProjectIntegration.workflow_id == base.id,
                 ProjectIntegration.workspace_id == base.workspace_id,
+                ProjectIntegration.purpose == GATE,
             )
             .order_by(ProjectIntegration.created_at.desc(), ProjectIntegration.id.desc())
             .limit(1)

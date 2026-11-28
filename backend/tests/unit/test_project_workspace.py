@@ -165,3 +165,27 @@ def test_a_failing_git_command_logs_gits_own_message(
     (record,) = [r for r in caplog.records if r.getMessage() == "git command failed"]
     assert record.git_command == "rev-parse" and record.exit_code != 0  # type: ignore[attr-defined]
     assert "no-such-revision" in record.stderr  # type: ignore[attr-defined]
+
+
+def test_changes_since_the_seed_commit(tmp_path: Path) -> None:
+    # ADR-0069: what a change project changed, against the files it started from.
+    workspaces = ProjectWorkspaces(tmp_path / "w")
+    workspace_id, workflow_id = uuid.uuid4(), uuid.uuid4()
+    project = workspaces.ensure_repository(workspace_id, workflow_id)
+    assert workspaces.changes_since_seed(project, "Start from the verified project at") is None
+    workspaces.seed(
+        workspace_id, workflow_id, {"a.txt": "a\n", "b.txt": "b\n", "c.txt": "c\n"},
+        message="Start from the verified project at 0123456789",
+    )  # fmt: skip
+    workspaces.apply(
+        workspace_id, workflow_id, scope=["a.txt"], files={"a.txt": "A\n"}, message="m"
+    )
+    workspaces.apply(workspace_id, workflow_id, scope=["b.txt"], files={}, message="m")
+    workspaces.apply(
+        workspace_id, workflow_id, scope=["new/"], files={"new/d.txt": "d\n"}, message="m"
+    )
+    assert workspaces.changes_since_seed(project, "Start from the verified project at") == {
+        "added": ["new/d.txt"],
+        "changed": ["a.txt"],
+        "removed": ["b.txt"],
+    }

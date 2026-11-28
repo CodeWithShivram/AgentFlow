@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.repositories import workflows as repository
 from app.schemas.costs import WorkflowCostsResponse
+from app.schemas.flows import FlowsUpdateRequest
 from app.schemas.report import WorkflowReport
 from app.schemas.workflows import (
     AgentSelectionList,
@@ -151,6 +152,16 @@ async def create_change(
     )
     headers = {"Idempotent-Replayed": "true"} if created.replayed else None
     return JSONResponse(created.body, status_code=created.status_code, headers=headers)
+
+
+@router.patch("/{workflow_id}/ui-flows")
+async def update_ui_flows(
+    workflow_id: uuid.UUID, body: FlowsUpdateRequest, access: Member, session: DbSession
+) -> WorkflowResponse:
+    """Replaces a web project's planned user flows (ADR-0070): before the build runs, or while
+    it is paused or blocked (resuming then re-runs the checks with them)."""
+    workflow = await service.update_ui_flows(session, access, workflow_id, body)
+    return service.workflow_response(workflow)
 
 
 @router.get("")

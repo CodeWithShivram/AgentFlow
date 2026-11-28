@@ -34,6 +34,7 @@ CATEGORIES: dict[E, EventCategory] = {
     E.PLAN_GENERATION_FAILED: "planning",
     E.PLAN_CREATED: "planning",
     E.PLAN_CONFIRMED: "planning",
+    E.PROJECT_FLOWS_UPDATED: "planning",
     # Submissions and their checks.
     E.AGENT_SUBMITTED: "verification",
     E.VERIFICATION_STARTED: "verification",

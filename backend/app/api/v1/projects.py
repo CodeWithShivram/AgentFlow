@@ -22,6 +22,7 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/workflows/{workflow_id}", 
 
 Viewer = Annotated[WorkspaceAccess, Depends(workspace_role(WorkspaceRole.VIEWER))]
 Admin = Annotated[WorkspaceAccess, Depends(workspace_role(WorkspaceRole.ADMIN))]
+Member = Annotated[WorkspaceAccess, Depends(workspace_role(WorkspaceRole.MEMBER))]
 
 
 @router.get("/integrations")
@@ -53,6 +54,14 @@ async def request_package(workflow_id: uuid.UUID, access: Admin, session: DbSess
     """Queues a package of the project's current commit (ADMIN). Labelled PARTIAL unless that
     commit passed the integration gate; verified projects are packaged automatically."""
     await service.request_partial_package(session, access, workflow_id)
+    return Response(status_code=status.HTTP_202_ACCEPTED)
+
+
+@router.post("/integrations/recheck", status_code=status.HTTP_202_ACCEPTED)
+async def request_recheck(workflow_id: uuid.UUID, access: Member, session: DbSession) -> Response:
+    """Re-runs a completed project's checks with the current check rules (ADR-0068). The run
+    is listed with the integrations as a re-check; it never changes the project or its packages."""
+    await service.request_recheck(session, access, workflow_id)
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 

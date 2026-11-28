@@ -229,6 +229,10 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.20 | Model retry and fallback for transient provider errors | DONE (ADR-0066) |
 | 9.21 | Project page: planned flows, "Verified: N checks · M user flows", versions chain | DONE (ADR-0059/0062 notes) |
 | 9.22 | Run guide in every build report (port 8001) | DONE (ADR-0067) |
+| 9.23 | Re-run checks on a completed project (re-checks never change status or packages) | DONE (ADR-0068) |
+| 9.24 | What changed: files added, changed, removed per change-project package | DONE (ADR-0069) |
+| 9.25 | Edit the planned user flows before building or while paused/blocked | DONE (ADR-0070) |
+| 9.26 | One-command live smoke test (`scripts/live-smoke.ps1`) | DONE (ADR-0071) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

@@ -242,6 +242,22 @@ class ProjectWorkspaces:
             used += len(content)
         return files
 
+    def changes_since_seed(self, project: Path, seed_message: str) -> dict[str, list[str]] | None:
+        """Files added, changed and removed since the platform's seed commit (the commit whose
+        message starts with `seed_message`, ADR-0069), or None when there is no such commit."""
+        seeds = self._git(
+            project, "log", "--format=%H", "--fixed-strings", f"--grep={seed_message}", "-n", "1"
+        )
+        if not _SHA.fullmatch(seeds):
+            return None
+        listing = self._git(project, "diff", "--name-status", "--no-renames", "-z", seeds, "HEAD")
+        parts = [p for p in listing.split("\0") if p]
+        found: dict[str, list[str]] = {"added": [], "changed": [], "removed": []}
+        kinds = {"A": "added", "M": "changed", "D": "removed", "T": "changed"}
+        for status, path in zip(parts[0::2], parts[1::2], strict=False):
+            found[kinds.get(status[:1], "changed")].append(path)
+        return {kind: sorted(paths) for kind, paths in found.items()}
+
     def head(self, project: Path) -> str:
         sha = self._git(project, "rev-parse", "HEAD")
         if not _SHA.fullmatch(sha):
