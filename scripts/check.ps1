@@ -1,7 +1,9 @@
 # Runs every configured quality gate for backend and frontend.
-# Usage (from repo root): powershell -ExecutionPolicy Bypass -File scripts/check.ps1 [-E2E]
+# Usage (from repo root): powershell -ExecutionPolicy Bypass -File scripts/check.ps1 [-E2E] [-NoSandbox]
 # -E2E also runs the Playwright journeys against a real backend (needs infra.ps1 up; ~6 min).
-param([switch]$E2E)
+# -NoSandbox skips the tests that run Docker sandbox containers (pytest -m "not sandbox"), for a
+# machine without Docker. It is not faster; the gate before a commit runs everything (ADR-0065).
+param([switch]$E2E, [switch]$NoSandbox)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
@@ -17,7 +19,8 @@ try {
     Invoke-Step 'backend: ruff check' { uv run ruff check . }
     Invoke-Step 'backend: mypy' { uv run mypy app tests alembic }
     Invoke-Step 'backend: alembic check (models match migrations)' { uv run alembic check }
-    Invoke-Step 'backend: pytest' { uv run pytest }
+    if ($NoSandbox) { Invoke-Step 'backend: pytest (no sandbox tests)' { uv run pytest -m 'not sandbox' } }
+    else { Invoke-Step 'backend: pytest' { uv run pytest } }
 }
 finally { Pop-Location }
 

@@ -68,4 +68,5 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "integration: needs local PostgreSQL and Redis (scripts/infra.ps1 up) and the repo-root .env",
+    "sandbox: runs real Docker sandbox containers (slow); the fast tier skips them with -m 'not sandbox'",
 ]

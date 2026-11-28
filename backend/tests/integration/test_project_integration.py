@@ -124,6 +124,7 @@ def test_requests_before_the_last_apply_wait_and_the_last_apply_requests_again(
     assert _workflow(admin_factory, graph.workflow_id).status == WorkflowStatus.COMPLETED
 
 
+@pytest.mark.sandbox
 @pytest.mark.skipif(
     not _image_ready("agentflow-sandbox/python-3.12:1"), reason="python sandbox image missing"
 )

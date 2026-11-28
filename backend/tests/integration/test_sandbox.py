@@ -18,7 +18,7 @@ from app.sandbox.runner import (
     redact,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.sandbox]
 
 PYTHON = "agentflow-sandbox/python-3.12:1"
 NODE = "agentflow-sandbox/node-24-typescript:1"

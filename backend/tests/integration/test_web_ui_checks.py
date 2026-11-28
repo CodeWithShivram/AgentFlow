@@ -31,6 +31,7 @@ from tests.integration.test_sandbox import _image_ready
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.sandbox,
     pytest.mark.skipif(
         not _image_ready("agentflow-sandbox/python-3.12-web:1"), reason="web sandbox image missing"
     ),

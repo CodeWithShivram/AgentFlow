@@ -2,8 +2,15 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.18 — One-command local stack (Phase 9 complete since 9.8)
+- Last completed step: 9.19 — Quick checks and a sandbox marker (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.19 — quick checks and a sandbox marker (ADR-0065, 2026-11-28)
+- **`scripts/quick.ps1 [-Tests]`:** checks what changed since HEAD. Backend: ruff format and check on the changed files, then mypy. Frontend: eslint on the changed files, the typecheck, and `vitest related`. `-Tests` adds the backend unit tests (about 40 s). Ran green on the working tree.
+- **`sandbox` pytest marker** on the 23 tests that start Docker containers; `check.ps1 -NoSandbox` skips them on a machine without Docker.
+- **The planned fast tier was measured and dropped:** alone it took 12 min 22 s against 12 min 09 s for the full suite. After the cheaper Docker probe, the sandbox tests take about 1.5 minutes; the time is in the database tests. The real speed-up is parallel test databases (later).
+- **Process lesson:** a fast-tier timing run took 47 minutes and failed one test because I ran other pytest sessions at the same time (they share the test database roles). Never run two at once; this is now in CLAUDE.md.
+- **Checks:** full backend gate alone: **1395 passed, 2 skipped** (12 min 09 s, covering Steps 9.19 and 9.20).
 
 ## Integration test flakiness: Docker probe and Git diagnostics (ADR-0050 amendment, 2026-11-28)
 - **`DOCKER_UNAVAILABLE` and slow sandbox tests:** `docker info` (the probe before every sandbox run) takes about **7 s idle** on this machine, because it starts every Docker CLI plugin; `docker version` takes about 1.5 s. Under load the probe passed its 30 s timeout, so checks were reported not run. The probe is now `docker version`, still run before every run (fail-closed is unchanged).
