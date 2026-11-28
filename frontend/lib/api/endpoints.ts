@@ -125,7 +125,7 @@ export function createEndpoints(client: ApiClient) {
     workflows: {
       list: (
         workspaceId: Uuid,
-        query: PageQuery & { status?: WorkflowStatus; kind?: WorkflowKind } = {},
+        query: PageQuery & { status?: WorkflowStatus; kind?: WorkflowKind; base_workflow_id?: Uuid } = {},
       ) => client.get<Page<Workflow>>(`${ws(workspaceId)}/workflows`, { query: { ...query } }),
       get: (workspaceId: Uuid, workflowId: Uuid) => client.get<Workflow>(wf(workspaceId, workflowId)),
       /** `idempotencyKey` must stay the same when the same submission is retried. */

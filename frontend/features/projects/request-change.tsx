@@ -2,7 +2,6 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GitBranchPlusIcon } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -84,20 +83,5 @@ export function RequestChange({ workflow }: { workflow: Workflow }) {
         {create.isPending ? "Creating…" : "Request change"}
       </Button>
     </form>
-  );
-}
-
-/** On a change project: which project it changes, linked. */
-export function BaseProjectLink({ workflow }: { workflow: Workflow }) {
-  const workspace = useWorkspace();
-  if (!workflow.base_workflow_id) return null;
-  return (
-    <p className="text-xs text-muted-foreground">
-      Changes{" "}
-      <Link className="underline" href={workspacePath(workspace.id, `projects/${workflow.base_workflow_id}`)}>
-        the previous project
-      </Link>{" "}
-      at commit <code>{workflow.base_head_sha?.slice(0, 10)}</code>
-    </p>
   );
 }

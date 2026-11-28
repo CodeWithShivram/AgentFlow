@@ -33,12 +33,15 @@ async def list_workflows(
     limit: int,
     offset: int,
     kind: WorkflowKind | None = None,
+    base_workflow_id: uuid.UUID | None = None,
 ) -> tuple[list[Workflow], int]:
     filters: list[Any] = [Workflow.workspace_id == workspace_id, Workflow.deleted_at.is_(None)]
     if status is not None:
         filters.append(Workflow.status == status)
     if kind is not None:
         filters.append(Workflow.kind == kind)
+    if base_workflow_id is not None:  # the change projects of one project (ADR-0059)
+        filters.append(Workflow.base_workflow_id == base_workflow_id)
     rows = await session.execute(
         select(Workflow)
         .where(*filters)

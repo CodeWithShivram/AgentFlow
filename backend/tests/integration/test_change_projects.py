@@ -145,6 +145,8 @@ def test_only_a_verified_completed_project_can_be_changed(
     assert (change["base_workflow_id"], change["base_head_sha"]) == (base["id"], head)
     assert change["project_spec"] == SPEC and change["prompt"] == "Add a subtract function."
     assert change["autonomy_policy"] == base["autonomy_policy"]
+    changes = owner.get(_base_url(owner), params={"base_workflow_id": base["id"]}).json()
+    assert [w["id"] for w in changes["items"]] == [change["id"]]  # the Versions card
     replay = _change(owner, base, "Add a subtract function.", **{"Idempotency-Key": "chg-1"})
     assert replay.headers.get("Idempotent-Replayed") == "true"
     assert replay.json()["id"] == change["id"]

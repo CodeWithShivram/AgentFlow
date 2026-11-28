@@ -224,6 +224,8 @@ def execute(sandbox: DockerSandbox, job: IntegrationJob) -> IntegrationOutcome:
                 "timed_out": result.timed_out,
                 "duration_ms": result.duration_ms,
                 "output": result.output,
+                # How many planned user flows this check ran (ADR-0062), for "Verified: ...".
+                **({"ui_flows": len(job.ui_flows)} if browser and job.ui_flows else {}),
             }
         )
         if collect and collect[0] in result.files:

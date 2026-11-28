@@ -18,6 +18,16 @@ const CHECK_TONES: Record<IntegrationCheck["outcome"], Tone> = {
 
 const SHOWN = 5;
 
+/** What a passed run verified: its checks and, for web projects, the planned user flows. */
+export function verifiedSummary(run: IntegrationRun): string | null {
+  if (run.status !== "PASSED") return null;
+  const checks = run.checks.filter((check) => check.outcome === "passed").length;
+  const flows = run.checks.reduce((total, check) => total + (check.ui_flows ?? 0), 0);
+  const parts = [`${checks} ${checks === 1 ? "check" : "checks"} passed`];
+  if (flows > 0) parts.push(`${flows} user ${flows === 1 ? "flow" : "flows"}`);
+  return `Verified: ${parts.join(" · ")}`;
+}
+
 /** Integration gate runs (ADR-0051), newest first. Check output is tool text: plain text only. */
 export function IntegrationRuns({ runs }: { runs: IntegrationRun[] }) {
   if (runs.length === 0) {
@@ -40,6 +50,9 @@ export function IntegrationRuns({ runs }: { runs: IntegrationRun[] }) {
                 <RelativeTime value={run.created_at} />
               </span>
             </div>
+            {verifiedSummary(run) ? (
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{verifiedSummary(run)}</p>
+            ) : null}
             {run.error_code ? (
               <p className="text-sm text-destructive">Error: {humanize(run.error_code)}</p>
             ) : null}

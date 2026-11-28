@@ -317,6 +317,7 @@ async def list_workflows(
     limit: int,
     offset: int,
     kind: WorkflowKind | None = None,
+    base_workflow_id: uuid.UUID | None = None,
 ) -> tuple[list[Workflow], int]:
     return await repository.list_workflows(
         session,
@@ -325,6 +326,7 @@ async def list_workflows(
         limit=limit,
         offset=offset,
         kind=kind,
+        base_workflow_id=base_workflow_id,
     )
 
 

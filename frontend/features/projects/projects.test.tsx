@@ -442,11 +442,12 @@ describe("change requests", () => {
     renderWith(<ProjectDetailView />, "MEMBER");
     expect(await screen.findByRole("heading", { level: 1, name: "Todo API" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Request a change" })).toBeNull();
-    expect(screen.getByRole("link", { name: "the previous project" })).toHaveAttribute(
+    const versions = await screen.findByRole("region", { name: "Versions" });
+    expect(within(versions).getByRole("link", { name: "the previous version" })).toHaveAttribute(
       "href",
       "/w/ws-1/projects/wf-0",
     );
-    expect(screen.getByText("0123456789")).toBeInTheDocument();
+    expect(within(versions).getByText("0123456789")).toBeInTheDocument();
   });
 });
 

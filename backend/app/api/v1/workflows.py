@@ -159,11 +159,19 @@ async def list_workflows(
     session: DbSession,
     status_filter: Annotated[WorkflowStatus | None, Query(alias="status")] = None,
     kind: WorkflowKind | None = None,
+    base_workflow_id: uuid.UUID | None = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> Page[WorkflowResponse]:
+    """Workflows of the workspace, newest first; `base_workflow_id` lists a project's changes."""
     workflows, total = await service.list_workflows(
-        session, access, status=status_filter, limit=limit, offset=offset, kind=kind
+        session,
+        access,
+        status=status_filter,
+        limit=limit,
+        offset=offset,
+        kind=kind,
+        base_workflow_id=base_workflow_id,
     )
     items = [service.workflow_response(w) for w in workflows]
     return Page(items=items, total=total, limit=limit, offset=offset)

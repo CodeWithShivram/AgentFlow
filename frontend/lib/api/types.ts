@@ -394,11 +394,25 @@ export const WORKFLOW_KINDS = ["GENERAL", "SOFTWARE_PROJECT"] as const;
 export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];
 
 /** A software project's confirmed spec (ADR-0048). Model-derived text: plain text only. */
+/** One step of a planned browser flow (ADR-0062). */
+export interface UiStep {
+  action: "click" | "fill" | "expect_text";
+  target: string;
+  value?: string | null;
+}
+
+export interface UiFlow {
+  name: string;
+  steps: UiStep[];
+}
+
 export interface ProjectSpec {
   name: string;
   stack_profile: string;
   architecture: string;
   assumptions?: string[];
+  /** Web projects (ADR-0062): user flows the browser check runs on the finished page. */
+  ui_flows?: UiFlow[];
 }
 
 export interface Workflow {
@@ -925,6 +939,8 @@ export interface IntegrationCheck {
   output?: string | null;
   // Web projects (ADR-0057): the stored screenshot of the page, on the check that took it.
   preview_artifact_id?: Uuid | null;
+  // Web projects (ADR-0062): how many planned user flows that check ran.
+  ui_flows?: number | null;
 }
 
 export interface IntegrationRun {
