@@ -5,6 +5,12 @@
 - Last completed step: 9.26 — Live smoke test (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
 
+## First live smoke test; click reaches checkboxes (ADR-0062 amendment, 2026-11-28)
+- **`scripts/live-smoke.ps1` on Gemini (todo-lite):** COMPLETED and VERIFIED in 3.0 minutes. 4 tasks; 2 planned flows, both run by the last gate; 18 model calls, 68.6k input and 20.1k output tokens.
+- **But: first gate FAILED and 2 fix rounds.** One real test bug (fixed in round 1). Then `UI flow 'View and Complete Task' step 2 (click 'Checkbox'): no visible button or link named 'Checkbox'`: the check could not click a checkbox at all.
+- **Fix:** `click` also finds checkboxes, radio buttons, tabs and menu items by name or label; the planner is asked to name the specific item (`software_plan/v10`); a sandbox test ticks a checkbox by its label. The image was rebuilt.
+- **Checks:** backend gate alone: **1406 passed, 2 skipped** (8 min 45 s).
+
 ## Steps 9.23–9.26 — re-checks, version changes, flow editing, live smoke test (2026-11-28)
 - **9.23 re-checks (ADR-0068):**
   - `project_integrations.purpose` (`gate`, `recheck`; migration 0039; the update guard freezes it). Every gate reader ignores re-checks: `latest_integration`, the engine's completion rule, progress, and the change base.

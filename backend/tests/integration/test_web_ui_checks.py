@@ -258,7 +258,7 @@ def test_planned_flows_run_in_the_browser_and_name_the_failing_step(tmp_path: Pa
     assert not failing.succeeded
     assert (
         "static/index.html: UI flow 'Check out' step 2 (click 'Checkout'): "
-        "no visible button or link named 'Checkout'"
+        "nothing visible to click named 'Checkout'"
     ) in failing.output
 
 
@@ -284,6 +284,11 @@ _DIALOG_PAGE = _MOCK_INDEX_HTML.replace(
 <button type="button" onclick="document.getElementById('details').hidden = false">Pancakes</button>
 <section id="details" hidden><h2>Ingredients</h2></section>
 <button type="button" onclick="document.getElementById('add').showModal()">Add Recipe</button>
+<label>
+  <input type="checkbox" onchange="document.getElementById('state').textContent = 'Done!'">
+  Buy milk
+</label>
+<p id="state">Open</p>
 <dialog id="add">
   <label for="category">Category</label>
   <select id="category">
@@ -313,6 +318,15 @@ def test_flows_use_the_element_a_person_would(tmp_path: Path) -> None:
         ),
     )  # fmt: skip
     assert ok.succeeded, ok.output
+    # A checkbox is clicked by its label (smoke run: "click 'Checkbox'" on a to-do item).
+    ticked = DockerSandbox().run(
+        WEB.image, project, _check("ui"), (),
+        flow(
+            {"action": "click", "target": "Buy milk"},
+            {"action": "expect_text", "target": "Done!"},
+        ),
+    )  # fmt: skip
+    assert ticked.succeeded, ticked.output
     missing = DockerSandbox().run(
         WEB.image, project, _check("ui"), (),
         flow(

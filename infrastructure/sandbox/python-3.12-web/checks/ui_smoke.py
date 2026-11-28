@@ -103,12 +103,12 @@ def run_flow(browser: object, flow: dict, watch: object) -> list[str]:
             where = f"static/index.html: UI flow '{name}' step {number} ({action} '{target}')"
             try:
                 if action == "click":
-                    control = pick(
-                        page,
-                        page.get_by_role("button", name=target).or_(
-                            page.get_by_role("link", name=target)
-                        ),
-                    )
+                    # Anything a person clicks: buttons and links by their name, and checkboxes,
+                    # radio buttons, tabs and menu items by their name or label.
+                    clickable = page.get_by_role("button", name=target)
+                    for role in ("link", "checkbox", "radio", "tab", "menuitem"):
+                        clickable = clickable.or_(page.get_by_role(role, name=target))
+                    control = pick(page, clickable)
                     control.click(timeout=STEP_TIMEOUT_MS)
                     try:
                         page.wait_for_load_state("networkidle", timeout=STEP_TIMEOUT_MS)
@@ -142,7 +142,7 @@ def run_flow(browser: object, flow: dict, watch: object) -> list[str]:
                     return [f"{where}: unknown action"]
             except Exception:  # noqa: BLE001 (Playwright timeouts and missing elements)
                 missing = {
-                    "click": f"no visible button or link named '{target}'",
+                    "click": f"nothing visible to click named '{target}' (button, link, checkbox, radio, tab or menu item)",
                     "fill": f"no field labelled '{target}'",
                     "expect_text": f"the text '{target}' did not appear",
                 }

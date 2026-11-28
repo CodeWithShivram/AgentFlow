@@ -33,6 +33,10 @@
   - Dropdowns are chosen by option text or value. A missing option is reported as such: "the dropdown labelled 'Category' has no option 'Snack' (options: …)", not as a missing field.
   - A sandbox regression test reproduces all three cases.
 
+### Amendment (2026-11-28): click reaches checkboxes, radios, tabs and menu items
+- **Found by the first live smoke test (ADR-0071):** a to-do flow said "click 'Checkbox'", but `click` only found buttons and links. A correct page failed, and two fix rounds were spent bending it.
+- **Now:** `click` also finds checkboxes, radio buttons, tabs and menu items by their name or label. A miss reads "nothing visible to click named '…'". The planner is asked to name the specific item, such as the task's own checkbox label (`software_plan/v10`). A sandbox test ticks a checkbox by its label.
+
 ## Consequences
 - **Verified web projects did their main journeys in a real browser,** not only "the page loads".
 - **Matching is loose by design.** Name matching is Playwright's default (case-insensitive substring), and flows share one server, so earlier flows may change data later ones see. Planned names that the UI words differently fail the check and go to rework.
