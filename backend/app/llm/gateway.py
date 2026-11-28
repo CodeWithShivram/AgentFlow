@@ -22,7 +22,14 @@ from pydantic import BaseModel, ValidationError
 from app.core.config import Settings, get_settings
 from app.db.sync_session import get_worker_session_factory
 from app.llm.mock import MockModelAdapter
-from app.llm.types import CallContext, ModelAdapter, ModelRequest, ModelResponse, ProviderUsage
+from app.llm.types import (
+    CallContext,
+    ModelAdapter,
+    ModelRequest,
+    ModelResponse,
+    ProviderUsage,
+    TransientModelError,
+)
 from app.models import LlmCallStatus
 from app.services.usage import CallRecord, record_model_call
 
@@ -43,6 +50,15 @@ class ModelCallFailedError(ModelGatewayError):
 
 class ModelOutputInvalidError(ModelGatewayError):
     code = "MODEL_OUTPUT_INVALID"
+
+
+class _TransientCallError(Exception):
+    """One attempt failed transiently; `complete` decides whether to try again (ADR-0066)."""
+
+
+# The usage record's error code for a transient provider failure.
+MODEL_UNAVAILABLE = "MODEL_UNAVAILABLE"
+TRANSIENT_BACKOFF_SECONDS = 2.0
 
 
 def create_adapter(settings: Settings) -> ModelAdapter:
@@ -76,12 +92,14 @@ class ModelGateway:
         adapter: ModelAdapter,
         record_usage: UsageRecorder,
         clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         """`record_usage` persists one call record; workers bind it to their session factory."""
         self._settings = settings
         self._adapter = adapter
         self._record_usage = record_usage
         self._clock = clock
+        self._sleep = sleep
 
     def resolve_model(self, profile: str) -> str:
         # One configured model until per-profile routing exists (Phase 3).
@@ -95,7 +113,32 @@ class ModelGateway:
         request: ModelRequest,
         response_format: type[T] | None = None,
     ) -> ModelResponse[T]:
-        model = self.resolve_model(request.profile)
+        primary = self.resolve_model(request.profile)
+        fallback = self._settings.model_fallback_name
+        models = [primary, *([fallback] if fallback and fallback != primary else [])]
+        tries = self._settings.model_transient_retries + 1
+        attempts = [model for model in models for _ in range(tries)]
+        for number, model in enumerate(attempts, start=1):
+            try:
+                return self._complete_once(context, request, response_format, model)
+            except _TransientCallError:
+                if number == len(attempts):
+                    raise ModelCallFailedError(
+                        f"{self._adapter.provider} unavailable for {request.purpose!r}"
+                    ) from None
+                # Short backoff before the same model again; none before switching models.
+                if attempts[number] == model:
+                    self._sleep(TRANSIENT_BACKOFF_SECONDS * (number % tries or tries))
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    def _complete_once[T: BaseModel](
+        self,
+        context: CallContext,
+        request: ModelRequest,
+        response_format: type[T] | None,
+        model: str,
+    ) -> ModelResponse[T]:
+        """One provider call on `model`, recorded whatever its outcome (ADR-0013)."""
         provider = self._adapter.provider
         started = self._clock()
 
@@ -119,6 +162,11 @@ class ModelGateway:
 
         try:
             result = self._adapter.complete(request, model=model, response_format=response_format)
+        except TransientModelError as exc:
+            entry = record(LlmCallStatus.FAILED, None, None, MODEL_UNAVAILABLE)
+            self._record_usage(entry)
+            self._log(entry, error=str(exc)[:100] or type(exc).__name__)
+            raise _TransientCallError from exc
         except Exception as exc:
             entry = record(LlmCallStatus.FAILED, None, None, ModelCallFailedError.code)
             self._record_usage(entry)

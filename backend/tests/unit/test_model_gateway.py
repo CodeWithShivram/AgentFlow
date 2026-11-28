@@ -8,6 +8,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.llm.gateway import (
+    MODEL_UNAVAILABLE,
     ModelCallFailedError,
     ModelGateway,
     ModelOutputInvalidError,
@@ -15,7 +16,7 @@ from app.llm.gateway import (
     create_adapter,
 )
 from app.llm.mock import MockModelAdapter, MockNotScriptedError, MockProviderError
-from app.llm.types import CallContext, ChatMessage, ModelRequest
+from app.llm.types import CallContext, ChatMessage, ModelRequest, TransientModelError
 from app.models import LlmCallStatus
 from app.services.usage import CallRecord
 from tests.conftest import make_settings
@@ -178,3 +179,61 @@ def test_the_configured_provider_and_model_are_used() -> None:
 def test_requests_are_validated(overrides: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
         _request(**overrides)
+
+
+# --- transient failures: retry, then fallback (ADR-0066) ---------------------------------------
+
+
+def _retrying_gateway(
+    adapter: MockModelAdapter, recorder: Recorder, sleeps: list[float], **settings: Any
+) -> ModelGateway:
+    return ModelGateway(make_settings(**settings), adapter, recorder, sleep=sleeps.append)
+
+
+VALID = '{"title": "t", "points": ["p"]}'
+
+
+def test_a_transient_failure_is_retried_once_on_the_same_model() -> None:
+    adapter, recorder = MockModelAdapter(defaults={}), Recorder()
+    sleeps: list[float] = []
+    adapter.script("summary", TransientModelError("ServiceUnavailableError"), VALID)
+    response = _retrying_gateway(adapter, recorder, sleeps).complete(CONTEXT, _request(), Summary)
+
+    assert response.parsed == Summary(title="t", points=["p"]) and sleeps == [2.0]
+    assert [(r.status, r.error_code, r.model) for r in recorder.records] == [
+        (LlmCallStatus.FAILED, MODEL_UNAVAILABLE, "mock-1"),
+        (LlmCallStatus.SUCCEEDED, None, "mock-1"),
+    ]
+
+
+def test_after_the_retries_the_fallback_model_is_used() -> None:
+    adapter, recorder = MockModelAdapter(defaults={}), Recorder()
+    sleeps: list[float] = []
+    busy = TransientModelError("RateLimitError")
+    adapter.script("summary", busy, busy, VALID)
+    gateway = _retrying_gateway(adapter, recorder, sleeps, model_fallback_name="mock-backup")
+    response = gateway.complete(CONTEXT, _request(), Summary)
+
+    assert response.model == "mock-backup"
+    assert [r.model for r in recorder.records] == ["mock-1", "mock-1", "mock-backup"]
+    assert sleeps == [2.0]  # no wait before switching models
+
+
+def test_when_every_model_is_busy_the_call_fails_and_every_attempt_is_recorded() -> None:
+    adapter, recorder = MockModelAdapter(defaults={}), Recorder()
+    sleeps: list[float] = []
+    adapter.script("summary", *[TransientModelError("Timeout")] * 4)
+    gateway = _retrying_gateway(adapter, recorder, sleeps, model_fallback_name="mock-backup")
+    with pytest.raises(ModelCallFailedError, match="unavailable"):
+        gateway.complete(CONTEXT, _request(), Summary)
+    assert [r.error_code for r in recorder.records] == [MODEL_UNAVAILABLE] * 4
+
+
+def test_other_failures_are_not_retried() -> None:
+    adapter, recorder = MockModelAdapter(defaults={}), Recorder()
+    sleeps: list[float] = []
+    adapter.script("summary", MockProviderError("bad request"), VALID)
+    gateway = _retrying_gateway(adapter, recorder, sleeps, model_fallback_name="mock-backup")
+    with pytest.raises(ModelCallFailedError):
+        gateway.complete(CONTEXT, _request(), Summary)
+    assert len(recorder.records) == 1 and sleeps == []

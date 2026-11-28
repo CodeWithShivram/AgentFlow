@@ -30,6 +30,11 @@ class ModelRequest(BaseModel):
     max_output_tokens: int = Field(default=4096, ge=1, le=200_000)
 
 
+class TransientModelError(Exception):
+    """A provider failure that may succeed later (overloaded, rate limited, timed out, connection
+    lost). Adapters raise it; the gateway retries and falls back (ADR-0066)."""
+
+
 @dataclass(frozen=True)
 class CallContext:
     """Where the usage of a call belongs. Every call belongs to a workspace."""

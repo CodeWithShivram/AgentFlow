@@ -226,6 +226,7 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.17 | Build it for me: one-click client-side autopilot from prompt to running build | DONE (ADR-0063) |
 | 9.18 | One-command local stack (`scripts/dev.ps1`), API on 8010, guard against other AgentFlow processes | DONE (ADR-0064) |
 | 9.19 | Quick checks on changed files (`scripts/quick.ps1`); `sandbox` test marker (a fast tier was measured and dropped) | DONE (ADR-0065) |
+| 9.20 | Model retry and fallback for transient provider errors | DONE (ADR-0066) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

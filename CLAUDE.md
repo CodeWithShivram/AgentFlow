@@ -245,6 +245,10 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Build it for me (ADR-0063): a client-side autopilot on the project page (`features/projects/build-for-me.tsx`,
   pure `nextAutopilotStep`) using only existing endpoints and the person's session: plan, confirm the latest draft
   (warnings accepted, errors stop), approve only for admins, start; it stops for questions and failed planning.
+- Model retry and fallback (ADR-0066): only `TransientModelError` (raised by the LiteLLM adapter for 503/429/500,
+  timeouts, connection errors) is retried by the gateway: `MODEL_TRANSIENT_RETRIES` (default 1) with 2 s backoff, then
+  the optional `MODEL_FALLBACK_NAME`; every attempt writes its own usage row (`MODEL_UNAVAILABLE`). LiteLLM's own
+  retries stay off.
 - Workflow events are append-only.
 
 ## Security

@@ -8,7 +8,7 @@ from typing import Any
 
 import litellm
 import pytest
-from litellm.exceptions import RateLimitError
+from litellm.exceptions import BadRequestError, RateLimitError, ServiceUnavailableError
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import Settings
@@ -20,7 +20,7 @@ from app.llm.gateway import (
 )
 from app.llm.litellm_adapter import LiteLLMAdapter, ModelConfigurationError, provider_schema
 from app.llm.mock import MockModelAdapter
-from app.llm.types import CallContext, ChatMessage, ModelRequest
+from app.llm.types import CallContext, ChatMessage, ModelRequest, ModelResponse
 from app.models import LlmCallStatus
 from app.services.usage import CallRecord
 from tests.conftest import make_settings
@@ -154,10 +154,11 @@ def test_invalid_output_is_recorded_with_its_usage() -> None:
 
 
 def test_a_provider_error_is_one_failed_call_without_retries_or_leaked_text() -> None:
+    # LiteLLM never retries by itself; with the gateway's retries off this is exactly one call.
     error = RateLimitError(
         "slow down; key unit-test-model-key-0000", llm_provider="anthropic", model=MODEL
     )
-    gateway, completion, recorder = _gateway(error)
+    gateway, completion, recorder = _gateway(error, model_transient_retries=0)
 
     with pytest.raises(ModelCallFailedError) as raised:
         gateway.complete(CONTEXT, _request())
@@ -165,8 +166,38 @@ def test_a_provider_error_is_one_failed_call_without_retries_or_leaked_text() ->
     assert len(completion.calls) == 1
     assert FAKE_KEY not in str(raised.value)
     (record,) = recorder.records
-    assert record.status == LlmCallStatus.FAILED and record.error_code == "MODEL_CALL_FAILED"
+    assert record.status == LlmCallStatus.FAILED and record.error_code == "MODEL_UNAVAILABLE"
     assert record.usage is None and record.provider == "anthropic"
+
+
+def test_overload_is_retried_then_falls_back_and_bad_requests_are_not() -> None:
+    # ADR-0066: 503/429/timeouts are transient; the gateway retries, then uses the fallback.
+    settings = _settings(model_fallback_name="anthropic/claude-haiku-5-5")
+    overloaded = ServiceUnavailableError("overloaded", llm_provider="anthropic", model=MODEL)
+    replies: list[Any] = [overloaded, overloaded, "fine"]
+
+    def completion(**arguments: Any) -> Any:
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return litellm.completion(**arguments, mock_response=reply)
+
+    recorder, sleeps = Recorder(), list[float]()
+    gateway = ModelGateway(
+        settings, LiteLLMAdapter(settings, completion), recorder, sleep=sleeps.append
+    )
+    response: ModelResponse[Any] = gateway.complete(CONTEXT, _request())
+    assert response.text == "fine" and response.model == "anthropic/claude-haiku-5-5"
+    assert [r.model for r in recorder.records] == [MODEL, MODEL, "anthropic/claude-haiku-5-5"]
+    assert sleeps == [2.0]
+
+    bad = BadRequestError("bad schema", llm_provider="anthropic", model=MODEL)
+    gateway, completion_calls, recorder = _gateway(bad, model_fallback_name="anthropic/other")
+    with pytest.raises(ModelCallFailedError):
+        gateway.complete(CONTEXT, _request())
+    assert (
+        len(completion_calls.calls) == 1 and recorder.records[0].error_code == "MODEL_CALL_FAILED"
+    )
 
 
 def test_create_adapter_keeps_the_mock_by_default() -> None:

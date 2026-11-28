@@ -32,10 +32,16 @@ warnings.filterwarnings(
 )
 
 import litellm  # noqa: E402
+from litellm import exceptions as litellm_exceptions  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from app.core.config import Settings  # noqa: E402
-from app.llm.types import AdapterResult, ModelRequest, ProviderUsage  # noqa: E402
+from app.llm.types import (  # noqa: E402
+    AdapterResult,
+    ModelRequest,
+    ProviderUsage,
+    TransientModelError,
+)
 
 _LITELLM_LOGGERS = ("LiteLLM", "LiteLLM Router", "LiteLLM Proxy")
 # Usage fields recorded as columns; everything else the provider reported goes to `other`.
@@ -57,6 +63,17 @@ def _harden_litellm() -> None:
 
 
 _harden_litellm()
+
+
+# Provider failures that may succeed later (ADR-0066): 503 overloaded, 429 rate limited, 500,
+# timeouts and lost connections. Bad requests and authentication errors are never retried.
+_TRANSIENT = (
+    litellm_exceptions.ServiceUnavailableError,
+    litellm_exceptions.RateLimitError,
+    litellm_exceptions.InternalServerError,
+    litellm_exceptions.Timeout,
+    litellm_exceptions.APIConnectionError,
+)
 
 
 class ModelConfigurationError(ValueError):
@@ -172,7 +189,10 @@ class LiteLLMAdapter:
                     "strict": False,
                 },
             }
-        response = self._completion(**arguments)
+        try:
+            response = self._completion(**arguments)
+        except _TRANSIENT as error:
+            raise TransientModelError(type(error).__name__) from error
         content = response.choices[0].message.content
         return AdapterResult(
             text=content if isinstance(content, str) else "",

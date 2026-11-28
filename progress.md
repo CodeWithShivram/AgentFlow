@@ -2,8 +2,17 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.19 — Quick checks and a sandbox marker (Phase 9 complete since 9.8)
+- Last completed step: 9.20 — Model retry and fallback (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.20 — model retry and fallback (ADR-0066, 2026-11-28)
+- **Why:** Gemini's frequent 503 "high demand" forced the lite model. Agent attempts and evaluations failed on a single transient error.
+- **What:**
+  - `LiteLLMAdapter` raises `TransientModelError` for `ServiceUnavailableError`, `RateLimitError`, `InternalServerError`, `Timeout` and `APIConnectionError`.
+  - `ModelGateway.complete` retries the model `MODEL_TRANSIENT_RETRIES` times (default 1, 2 s backoff), then tries `MODEL_FALLBACK_NAME` (optional, no wait before switching).
+  - Every attempt is its own usage row with the model actually used; transient failures are recorded as `MODEL_UNAVAILABLE`. Other errors are not retried; LiteLLM's own retries stay off.
+- **Tests:** gateway: retry then success; fallback after retries; all busy fails with every attempt recorded; other failures not retried. Adapter: a real LiteLLM `ServiceUnavailableError` twice, then the fallback answers; `BadRequestError` is one call. The old one-failed-call test now runs with retries 0 and expects `MODEL_UNAVAILABLE`.
+- **Checks:** covered by the 1395-test gate above; unit tests 943/943.
 
 ## Step 9.19 — quick checks and a sandbox marker (ADR-0065, 2026-11-28)
 - **`scripts/quick.ps1 [-Tests]`:** checks what changed since HEAD. Backend: ruff format and check on the changed files, then mypy. Frontend: eslint on the changed files, the typecheck, and `vitest related`. `-Tests` adds the backend unit tests (about 40 s). Ran green on the working tree.

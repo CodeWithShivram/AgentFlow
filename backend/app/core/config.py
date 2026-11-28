@@ -103,6 +103,10 @@ class Settings(BaseSettings):
         default=None, max_length=500, pattern=r"^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/\S*)?$"
     )
     model_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    # Transient provider errors (overloaded, rate limited, timeout; ADR-0066): retries of the same
+    # model after a short backoff, then the optional fallback model (a LiteLLM model string).
+    model_transient_retries: int = Field(default=1, ge=0, le=3)
+    model_fallback_name: str | None = Field(default=None, min_length=1, max_length=200)
     # --- Background execution (ADR-0010) ---
     # Celery broker: the same Redis server, separate logical database from rate limiting.
     celery_broker_redis_db: int = Field(default=1, ge=0, le=15)
