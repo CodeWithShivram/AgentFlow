@@ -270,6 +270,8 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - React websites (ADR-0079): profile `node-24-react` (Vite + React + TS, image `node-24-react:1` built from
   `infrastructure/sandbox` so it shares `ui_smoke.py`); checks typecheck, tests, build, `ui` (`ui_smoke.py --dist`).
   Browser profiles are those with `preview` (`profiles.BROWSER_PROFILES`); never hard-code `python-3.12-web` for flows or previews.
+- Flows as specification (ADR-0080): planned `ui_flows` are the shared spec for the UI and tests tasks
+  (`software_plan/v13`, contract `ui_flows_rule`); missing expected texts are reported with what the page shows.
 - Workflow events are append-only.
 
 ## Security

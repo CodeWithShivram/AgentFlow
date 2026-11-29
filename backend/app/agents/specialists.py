@@ -92,8 +92,13 @@ def _contract_json(contract: TaskContract) -> str:
             data["ui_flows_rule"] = (
                 "ui_flows are browser checks the platform runs on the finished page, in order, "
                 "on a server started with the sample data: buttons and links are found by their "
-                "visible name, fields by their label, texts by what is visible. Use exactly "
-                "these names, labels and texts wherever your files render or serve them."
+                "visible name, fields by their label, texts by what is visible. They are the "
+                "project's shared specification of what the page shows. Use exactly these "
+                "names, labels and texts wherever your files render or serve them; render each "
+                "expected text (a label with its value, e.g. 'Total: $115.00') inside one "
+                "element, with values computed as the flow's inputs imply. Tests that check "
+                "the page use the same inputs and expect the same texts, each matching exactly "
+                "one element."
             )
         if contract.integration_feedback:
             data["integration_feedback"] = [f.model_dump() for f in contract.integration_feedback]

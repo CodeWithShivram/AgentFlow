@@ -253,9 +253,12 @@ def test_software_plans_ask_for_sample_data_so_the_first_run_shows_content() -> 
     workflow.kind = WorkflowKind.SOFTWARE_PROJECT
     system = build_request(workflow).messages[0].content
     assert "realistic\n  sample data" in system and "only while the store is empty" in system
+    # ADR-0080: flows are the shared specification; computed values get one exact example.
+    assert "The flows are the shared specification of what the page shows" in system
+    assert "write the exact\n  example in the acceptance criteria of both tasks" in system
     change = build_request(workflow, current_project={"paths": []}).messages[0].content
     assert "add startup sample data" in change
     assert (SOFTWARE_PROMPT_VERSION, CHANGE_PROMPT_VERSION) == (
-        "software_plan/v12",
+        "software_plan/v13",
         "software_change/v3",
     )

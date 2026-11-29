@@ -2,8 +2,17 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.35 — React website stack profile (Phase 9 complete since 9.8)
+- Last completed step: 9.36 — Planned flows as the shared specification (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.36 — planned flows as the shared specification (ADR-0080, 2026-11-29)
+- **Evidence:** the live tip calculator completed only after 10 integration runs and a resume.
+  - The flows, the page (UI task) and the tests (tests task) each read "tip and total" differently: whole bill or per person.
+  - Fixes bounced between the tasks; some tests matched several elements.
+- **Change:**
+  - Planner `software_plan/v13`: flows are the shared spec; a computed value gets one exact example in both tasks' acceptance criteria; expected texts never contain each other.
+  - The contract's `ui_flows_rule`: render each expected text in one element; tests use the flows' inputs and texts, each matching one element.
+- **Tests:** `test_plan_generation.py` and `test_specialists.py` assert the new rules. Backend gate: **1446 passed, 2 skipped** (`-n 4`).
 
 ## Follow-up — clearer flow failures for React projects (2026-11-29)
 - **Live run:** the tip-calculator prompt blocked after 2 fix rounds.

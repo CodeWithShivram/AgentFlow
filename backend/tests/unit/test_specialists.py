@@ -391,3 +391,6 @@ def test_web_tasks_are_told_the_planned_browser_flows() -> None:
     )
     prompt = adapter.requests[0].messages[-1].content
     assert "ui_flows_rule" in prompt and '"target": "Checkout"' in prompt
+    # ADR-0080: the flows are the shared specification, for the page and its tests alike.
+    assert "shared specification of what the page shows" in prompt
+    assert "Tests that check the page use the same inputs and expect the same texts" in prompt

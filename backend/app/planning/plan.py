@@ -81,8 +81,9 @@ REPLAN_PROMPT_VERSION = "replan/v2"
 # v2: project tasks may only require the Developer's skills; v3: the schema requires the project
 # v4: the schema requires every task's file_scope and effort_points; v5: profiles carry their
 # layout conventions (live Gemini runs, ADR-0055).
-# v12: React websites (node-24-react, ADR-0079) and when to choose them.
-SOFTWARE_PROMPT_VERSION = "software_plan/v12"
+# v12: React websites (node-24-react, ADR-0079) and when to choose them. v13: flows are the
+# shared specification of the page; computed values get one exact example (ADR-0080).
+SOFTWARE_PROMPT_VERSION = "software_plan/v13"
 # A change to a completed project (ADR-0059).
 CHANGE_PROMPT_VERSION = "software_change/v3"
 # Workflows whose remaining work is replanned instead of planned (ADR-0033).
@@ -145,6 +146,12 @@ This is a SOFTWARE PROJECT: plan a coherent, runnable, tested source-code projec
   e.g. the task's own checkbox label), `fill` a field
   by its label (with a `value`), `expect_text` a visible text. Flows run in order on one server
   started with the sample data; name the buttons, labels and texts the UI task must use.
+- The flows are the shared specification of what the page shows: the UI task renders them and
+  the tests task checks the same things. When a flow expects a computed value, write the exact
+  example in the acceptance criteria of both tasks (e.g. "For a $100 bill, a 15% tip and 2
+  people, the page shows Tip: $15.00, Total: $115.00 and Per person: $57.50"), so the page, its
+  tests and the flows agree on wording and arithmetic. Expect texts that differ from each other
+  (no expected text inside another, such as "Total" and "Total per person").
 - Include tests under the profile's test folders and a README with setup, run and test steps. A
   web app's README runs it on port 8001 (`uvicorn <package>.main:app --port 8001`), so it never
   clashes with another local server; a React app's README runs `npm install` then `npm run dev`.
