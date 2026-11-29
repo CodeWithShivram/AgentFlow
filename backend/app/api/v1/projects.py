@@ -12,8 +12,10 @@ from app.models import WorkspaceRole
 from app.schemas.projects import (
     IntegrationResponse,
     PackageResponse,
+    PreviewResponse,
     WorkspaceApplicationResponse,
 )
+from app.services import previews as preview_service
 from app.services import progress as progress_service
 from app.services import projects as service
 from app.services.authorization import WorkspaceAccess
@@ -71,3 +73,28 @@ async def get_progress(
 ) -> progress_service.ProgressResponse:
     """Phase, weighted verified progress and a time-remaining range with its confidence."""
     return await progress_service.project_progress(session, access, workflow_id)
+
+
+@router.get("/preview")
+async def get_preview(
+    workflow_id: uuid.UUID, access: Viewer, session: DbSession
+) -> PreviewResponse | None:
+    """The project's latest live preview (ADR-0078), or null."""
+    return await preview_service.get_preview(session, access, workflow_id)
+
+
+@router.post("/preview", status_code=status.HTTP_202_ACCEPTED)
+async def start_preview(
+    workflow_id: uuid.UUID, access: Member, session: DbSession
+) -> PreviewResponse:
+    """Starts a live preview of a web project whose build has stopped (MEMBER). It runs on this
+    machine, isolated from the internet and the host, and stops by itself after 15 minutes."""
+    return await preview_service.start_preview(session, access, workflow_id)
+
+
+@router.delete("/preview")
+async def stop_preview(
+    workflow_id: uuid.UUID, access: Member, session: DbSession
+) -> PreviewResponse | None:
+    """Stops the project's live preview (MEMBER)."""
+    return await preview_service.stop_preview(session, access, workflow_id)

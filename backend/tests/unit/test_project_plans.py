@@ -287,7 +287,12 @@ def test_the_web_profile_checks_the_page_and_keeps_a_screenshot() -> None:
     names = [name for name, _ in web.checks]
     assert names == ["compile", "tests", "web", "ui"]
     assert web.preview == ("ui", ".agentflow/ui-preview.png")
-    assert all(profile.preview is None for key, profile in PROFILES.items() if key != web.id)
+    # Browser profiles: the web app and the React website (ADR-0079).
+    browser = {key for key, profile in PROFILES.items() if profile.preview is not None}
+    assert browser == {"python-3.12-web", "node-24-react"}
+    react = PROFILES["node-24-react"]
+    assert [name for name, _ in react.checks] == ["typecheck", "tests", "build", "ui"]
+    assert react.preview == ("ui", ".agentflow/ui-preview.png")
 
 
 def test_the_mock_web_plan_gives_the_page_to_the_frontend_developer() -> None:

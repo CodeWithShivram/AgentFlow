@@ -20,9 +20,10 @@ from app.execution import cleanup, heartbeat, outbox, recovery, relay, runner
 from app.llm.gateway import ModelGatewayError, get_model_gateway
 from app.orchestration import job as orchestration_job
 from app.planning import analysis, plan
-from app.projects import apply_job, integration_job, package_job, purge_job
+from app.projects import apply_job, integration_job, package_job, preview_job, purge_job
 from app.projects.workspace import ProjectWorkspaces
-from app.sandbox.runner import DockerSandbox, sweep_leftovers
+from app.sandbox.preview import PreviewError, PreviewRunner
+from app.sandbox.runner import DockerSandbox, SandboxUnavailableError, sweep_leftovers
 from app.tools.gateway import ToolError
 from app.verification import job as verification_job
 from app.verification import semantic
@@ -43,6 +44,8 @@ EVENT_ROUTES = {
     outbox.PROJECT_PACKAGE: ("agentflow.package_project", EXECUTION_QUEUE),
     outbox.WORKFLOW_PURGE: ("agentflow.purge_workflow", EXECUTION_QUEUE),
     outbox.PROJECT_RECHECK: ("agentflow.recheck_project", EXECUTION_QUEUE),
+    outbox.PROJECT_PREVIEW_START: ("agentflow.start_preview", EXECUTION_QUEUE),
+    outbox.PROJECT_PREVIEW_STOP: ("agentflow.stop_preview", EXECUTION_QUEUE),
 }
 # The identifiers each event's task needs; a payload missing one can never be consumed.
 _WORKFLOW_IDS = frozenset({"workspace_id", "workflow_id"})
@@ -58,6 +61,8 @@ REQUIRED_PAYLOAD = {
     outbox.PROJECT_PACKAGE: _WORKFLOW_IDS,
     outbox.WORKFLOW_PURGE: _WORKFLOW_IDS,
     outbox.PROJECT_RECHECK: _WORKFLOW_IDS,
+    outbox.PROJECT_PREVIEW_START: _WORKFLOW_IDS | {"preview_id"},
+    outbox.PROJECT_PREVIEW_STOP: _WORKFLOW_IDS | {"preview_id"},
 }
 _FINISH_ATTEMPTS = 3
 # Default agent timeout (handoff section 6): 600 s. Hard limit gives the soft one room to finish.
@@ -449,3 +454,61 @@ def recheck_project(event_id: str, workspace_id: str, workflow_id: str) -> str:
         )
     logger.info("project recheck", extra={"event_id": event_id, "outcome": result})
     return result
+
+
+@celery_app.task(name="agentflow.start_preview", soft_time_limit=180, time_limit=210)
+def start_preview(event_id: str, workspace_id: str, workflow_id: str, preview_id: str) -> str:
+    """Starts a live preview of a web project (ADR-0078); idempotent on `event_id`."""
+    factory = get_worker_session_factory()
+    with session_scope(factory) as session:
+        job = preview_job.claim_start(
+            session,
+            ProjectWorkspaces(settings.project_workspace_root),
+            event_id=uuid.UUID(event_id),
+            workspace_id=uuid.UUID(workspace_id),
+            workflow_id=uuid.UUID(workflow_id),
+            preview_id=uuid.UUID(preview_id),
+        )
+    if isinstance(job, str):
+        logger.info("preview start skipped", extra={"event_id": event_id, "outcome": job})
+        return job
+    runner = PreviewRunner()
+    port: int | None = None
+    error_code: str | None = None
+    try:
+        port = runner.start(job.preview_id, job.project_path, job.stack_profile)
+    except PreviewError as error:
+        error_code = error.code
+    except SandboxUnavailableError as error:
+        error_code = error.code
+    with session_scope(factory) as session:
+        outcome = preview_job.finish_start(
+            session, job.preview_id, port=port, error_code=error_code
+        )
+    if outcome == "stopped" and port is not None:
+        runner.stop(job.preview_id)
+    logger.info("preview start", extra={"event_id": event_id, "outcome": outcome})
+    return outcome
+
+
+@celery_app.task(name="agentflow.stop_preview", soft_time_limit=60, time_limit=90)
+def stop_preview(event_id: str, workspace_id: str, workflow_id: str, preview_id: str) -> str:
+    """Removes a stopped preview's containers, network and copy (ADR-0078)."""
+    with session_scope(get_worker_session_factory()) as session:
+        if not preview_job.claim_stop(session, event_id=uuid.UUID(event_id)):
+            return "duplicate"
+    PreviewRunner().stop(uuid.UUID(preview_id))
+    return "stopped"
+
+
+@celery_app.task(name="agentflow.stop_expired_previews", ignore_result=True)
+def stop_expired_previews() -> int:
+    """Stops previews past their expiry (Beat, every minute; ADR-0078)."""
+    with session_scope(get_worker_session_factory()) as session:
+        expired = preview_job.stop_expired(session)
+    runner = PreviewRunner()
+    for preview_id in expired:
+        runner.stop(preview_id)
+    if expired:
+        logger.info("previews expired", extra={"count": len(expired)})
+    return len(expired)

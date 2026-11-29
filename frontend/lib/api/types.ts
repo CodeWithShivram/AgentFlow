@@ -1028,6 +1028,17 @@ export interface IntegrationRun {
 export type PackageLabel = "VERIFIED" | "PARTIAL";
 export type PackageStatus = "READY" | "FAILED";
 
+/** A live preview of a web project (ADR-0078). `url` is set only while RUNNING. */
+export interface ProjectPreview {
+  id: Uuid;
+  status: "STARTING" | "RUNNING" | "STOPPED" | "FAILED";
+  url: string | null;
+  error_code: string | null;
+  expires_at: string;
+  created_at: string;
+  stopped_at: string | null;
+}
+
 /** A packaging attempt (ADR-0052). Archives are downloaded through the artifacts API. */
 export interface ProjectPackage {
   id: Uuid;

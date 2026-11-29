@@ -53,6 +53,8 @@ celery_app.conf.update(
         # Stranded attempts, lost dispatches and interrupted planning jobs (ADR-0029).
         "recover": {"task": "agentflow.recover", "schedule": RECOVERY_INTERVAL_SECONDS},
         "cleanup-hourly": {"task": "agentflow.cleanup", "schedule": crontab(minute=0)},
+        # Live previews past their expiry (ADR-0078).
+        "stop-expired-previews": {"task": "agentflow.stop_expired_previews", "schedule": 60.0},
     },
     timezone="UTC",
     enable_utc=True,

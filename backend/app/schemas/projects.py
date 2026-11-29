@@ -52,3 +52,15 @@ class PackageResponse(BaseModel):
     created_at: datetime
     # Change projects (ADR-0069): files added, changed and removed against the previous version.
     changes: dict[str, list[str]] | None = None
+
+
+class PreviewResponse(BaseModel):
+    """A live preview (ADR-0078). `url` is set only while RUNNING: a page on this machine."""
+
+    id: uuid.UUID
+    status: str
+    url: str | None
+    error_code: str | None
+    expires_at: datetime
+    created_at: datetime
+    stopped_at: datetime | None

@@ -39,6 +39,7 @@ from app.models.plan import WorkflowPlan
 from app.models.pricing import ModelPrice, PricingVersion
 from app.models.project_integration import IntegrationStatus, ProjectIntegration
 from app.models.project_package import PackageLabel, PackageStatus, ProjectPackage
+from app.models.project_preview import ACTIVE_PREVIEW_STATUSES, PreviewStatus, ProjectPreview
 from app.models.selection import AgentSelection
 from app.models.tenancy import User, Workspace, WorkspaceMember, WorkspaceRole
 from app.models.usage import CostBasis, LlmCallStatus, LlmUsage, UsageSource
@@ -105,6 +106,9 @@ __all__ = [
     "PackageLabel",
     "PackageStatus",
     "ProjectPackage",
+    "ProjectPreview",
+    "PreviewStatus",
+    "ACTIVE_PREVIEW_STATUSES",
     "PlanStatus",
     "RefreshToken",
     "SessionRevocationReason",

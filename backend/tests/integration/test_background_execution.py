@@ -331,7 +331,8 @@ def test_publish_happens_outside_any_open_transaction(
             text(
                 "SELECT count(*) FROM pg_stat_activity "
                 "WHERE usename = current_user AND state = 'idle in transaction' "
-                "AND pid <> pg_backend_pid()"
+                # This test process's database only: xdist workers share the server (ADR-0076).
+                "AND datname = current_database() AND pid <> pg_backend_pid()"
             ),
         )
 

@@ -6,6 +6,7 @@ the development database is never touched.
 
 import asyncio
 import os
+import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from contextlib import ExitStack, contextmanager
@@ -113,17 +114,33 @@ def _drop_test_role(database: str | None, role: str) -> None:
         admin.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role)))
 
 
+def _provision_with_retry(database: str | None, provision: Any, role: str, password: str) -> None:
+    """Provisions a test role, retrying when another xdist worker is granting group membership
+    at the same moment: roles are cluster-wide, so concurrent GRANTs on the shared group roles
+    can deadlock (PostgreSQL aborts one side)."""
+    from app.db.roles import admin_connection
+
+    settings = Settings(app_env="test")
+    for attempt in range(5):
+        try:
+            with admin_connection(settings, database=database) as connection:
+                provision(connection, role=role, password=password)
+            return
+        except psycopg.errors.DeadlockDetected:
+            if attempt == 4:
+                raise
+            time.sleep(0.2 * (attempt + 1))
+
+
 @pytest.fixture(scope="session")
 def api_role(migrated_database_url: URL) -> Iterator[tuple[str, str]]:
     """The restricted API role (row-level security applies), provisioned in the shared test
     database. Every API integration test connects as it, like the real API."""
-    from app.db.roles import admin_connection, provision_api_role
+    from app.db.roles import provision_api_role
 
-    settings = Settings(app_env="test")
     password = uuid.uuid4().hex + uuid.uuid4().hex
     database = migrated_database_url.database
-    with admin_connection(settings, database=database) as connection:
-        provision_api_role(connection, role=API_TEST_ROLE, password=password)
+    _provision_with_retry(database, provision_api_role, API_TEST_ROLE, password)
     try:
         yield API_TEST_ROLE, password
     finally:
@@ -233,13 +250,11 @@ WORKER_TEST_ROLE = f"agentflow_worker_it_{ROLE_SUFFIX}"
 @pytest.fixture(scope="session")
 def worker_role(migrated_database_url: URL) -> Iterator[tuple[str, str]]:
     """The restricted worker role, provisioned in the shared test database."""
-    from app.db.roles import admin_connection, provision_worker_role
+    from app.db.roles import provision_worker_role
 
-    settings = Settings(app_env="test")
     password = uuid.uuid4().hex + uuid.uuid4().hex
     database = migrated_database_url.database
-    with admin_connection(settings, database=database) as connection:
-        provision_worker_role(connection, role=WORKER_TEST_ROLE, password=password)
+    _provision_with_retry(database, provision_worker_role, WORKER_TEST_ROLE, password)
     try:
         yield WORKER_TEST_ROLE, password
     finally:

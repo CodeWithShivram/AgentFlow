@@ -81,7 +81,8 @@ REPLAN_PROMPT_VERSION = "replan/v2"
 # v2: project tasks may only require the Developer's skills; v3: the schema requires the project
 # v4: the schema requires every task's file_scope and effort_points; v5: profiles carry their
 # layout conventions (live Gemini runs, ADR-0055).
-SOFTWARE_PROMPT_VERSION = "software_plan/v11"
+# v12: React websites (node-24-react, ADR-0079) and when to choose them.
+SOFTWARE_PROMPT_VERSION = "software_plan/v12"
 # A change to a completed project (ADR-0059).
 CHANGE_PROMPT_VERSION = "software_change/v3"
 # Workflows whose remaining work is replanned instead of planned (ADR-0033).
@@ -135,15 +136,18 @@ This is a SOFTWARE PROJECT: plan a coherent, runnable, tested source-code projec
 - Every task produces files, so required_skills may only be code_generation, implementation or
   debugging, plus a profile's extra_task_skills for the tasks they fit (ui_development for the
   web UI). Tests, README and configuration are written by these tasks too (in their scope).
-- Choose python-3.12-web when the request asks for a website, web page or browser UI. Then add
-  `project.ui_flows`: 1 to 3 short user flows of the main features (up to 10 steps each) that a
-  browser runs on the finished page: `click` a button, link, checkbox or tab by its visible name
-  or label (name the specific item, e.g. the task's own checkbox label), `fill` a field
+- Choose python-3.12-web when the request asks for a website, web page or browser UI that
+  needs a server: an API, a database, or data shared between visitors. Choose node-24-react when
+  it asks for a React app, or for a browser-only site or tool (a landing page, calculator, game,
+  or personal tracker kept in the browser). For either, add `project.ui_flows`: 1 to 3 short
+  user flows of the main features (up to 10 steps each) that a browser runs on the finished page:
+  `click` a button, link, checkbox or tab by its visible name or label (name the specific item,
+  e.g. the task's own checkbox label), `fill` a field
   by its label (with a `value`), `expect_text` a visible text. Flows run in order on one server
   started with the sample data; name the buttons, labels and texts the UI task must use.
 - Include tests under the profile's test folders and a README with setup, run and test steps. A
   web app's README runs it on port 8001 (`uvicorn <package>.main:app --port 8001`), so it never
-  clashes with another local server.
+  clashes with another local server; a React app's README runs `npm install` then `npm run dev`.
 - If the application stores or lists data (products, books, tasks, ...), it ships with realistic
   sample data: about 6 to 10 records created at startup only while the store is empty (never
   touching records people add later), so the first run already shows content. Give the task

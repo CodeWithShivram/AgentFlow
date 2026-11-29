@@ -50,6 +50,7 @@ ROW_LEVEL_SECURED = {
     "approval_decisions",
     "project_integrations",
     "project_packages",
+    "project_previews",
     "artifacts",
     "workspace_applications",
     "verification_results",

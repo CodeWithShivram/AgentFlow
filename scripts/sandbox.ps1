@@ -9,16 +9,24 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 # Keep in sync with app/projects/profiles.py (StackProfile.image).
-$images = @{
+# Ordered: node-24-react builds on python-3.12-web (ADR-0079).
+$images = [ordered]@{
     'python-3.12'        = 'agentflow-sandbox/python-3.12:1'
     'node-24-typescript' = 'agentflow-sandbox/node-24-typescript:1'
     'python-3.12-web'    = 'agentflow-sandbox/python-3.12-web:1'
+    'node-24-react'      = 'agentflow-sandbox/node-24-react:1'
 }
+# Images that reuse another image's check scripts build from infrastructure/sandbox (ADR-0079).
+$sharedContext = @('node-24-react')
 switch ($Action) {
     'build' {
         foreach ($profile in $images.Keys) {
-            $context = Join-Path $root "infrastructure/sandbox/$profile"
-            & docker build --pull=false --tag $images[$profile] $context
+            $folder = Join-Path $root "infrastructure/sandbox/$profile"
+            if ($sharedContext -contains $profile) {
+                & docker build --pull=false --tag $images[$profile] --file (Join-Path $folder 'Dockerfile') (Join-Path $root 'infrastructure/sandbox')
+            } else {
+                & docker build --pull=false --tag $images[$profile] $folder
+            }
             if ($LASTEXITCODE -ne 0) { throw "building $profile failed (exit $LASTEXITCODE)" }
         }
     }

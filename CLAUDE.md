@@ -263,6 +263,13 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Flow screenshots (ADR-0074): `.agentflow/flow-<n>.png` per flow, stored as UI_PREVIEW and linked as
   `flow_preview_artifact_ids` on the browser check. Sandbox leftovers older than 2 h (`agentflow-sbx-*` containers,
   `agentflow-sbx-*`/`agentflow-pkg-*` temp folders) are swept by the hourly cleanup (ADR-0075).
+- Live previews (ADR-0078, `app/sandbox/preview.py`, `app/projects/preview_job.py`): web projects only; the app runs on
+  an `--internal` Docker network (no internet, no host) with sandbox hardening; only the platform's gateway container
+  (TCP relay) publishes a 127.0.0.1 port. The API writes `project.preview_start`/`stop` outbox rows, never calls Docker;
+  previews expire after 15 minutes (Beat `stop_expired_previews`); at most 3 active per workspace.
+- React websites (ADR-0079): profile `node-24-react` (Vite + React + TS, image `node-24-react:1` built from
+  `infrastructure/sandbox` so it shares `ui_smoke.py`); checks typecheck, tests, build, `ui` (`ui_smoke.py --dist`).
+  Browser profiles are those with `preview` (`profiles.BROWSER_PROFILES`); never hard-code `python-3.12-web` for flows or previews.
 - Workflow events are append-only.
 
 ## Security

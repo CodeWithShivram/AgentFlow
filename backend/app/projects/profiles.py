@@ -122,6 +122,135 @@ def test_runs_without_arguments() -> None:
     assert main([]) == 0
 """
 
+# The React profile (ADR-0079): each preinstalled package is linked into a real node_modules
+# folder of the copy, so Vite and Vitest can write their caches there (the image is read-only).
+_REACT_DEPS = (
+    "mkdir -p node_modules && ln -sfn /opt/deps/node_modules/* /opt/deps/node_modules/.bin "
+    "node_modules/"
+)
+_REACT_BUILD = "vite build --outDir /tmp/dist --emptyOutDir"
+# The image's versions (infrastructure/sandbox/node-24-react/package-lock.json).
+_REACT_STARTER_PACKAGE = """{
+  "name": "react-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}
+"""
+_REACT_STARTER_TSCONFIG = """{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "tests", "vite.config.ts"]
+}
+"""
+_REACT_STARTER_VITE = """import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    environment: "jsdom",
+    include: ["tests/**/*.test.{ts,tsx}"],
+    setupFiles: ["tests/setup.ts"],
+  },
+});
+"""
+_REACT_STARTER_HTML = """<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+"""
+_REACT_STARTER_MAIN = """import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+import { App } from "./App";
+import "./styles.css";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+"""
+_REACT_STARTER_APP = """import { useState } from "react";
+
+export function App() {
+  const [count, setCount] = useState(0);
+  return (
+    <main>
+      <h1>App</h1>
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Clicked {count} times
+      </button>
+    </main>
+  );
+}
+"""
+_REACT_STARTER_ENV = """/// <reference types="vite/client" />
+"""
+_REACT_STARTER_CSS = """body {
+  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 1rem;
+}
+"""
+_REACT_STARTER_SETUP = """import "@testing-library/jest-dom/vitest";
+"""
+_REACT_STARTER_TEST = """import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import { App } from "../src/App";
+
+describe("App", () => {
+  it("shows the heading and counts clicks", async () => {
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "App" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /clicked 0 times/i }));
+    expect(screen.getByRole("button", { name: /clicked 1 times/i })).toBeInTheDocument();
+  });
+});
+"""
+
 PROFILES: dict[str, StackProfile] = {
     profile.id: profile
     for profile in (
@@ -219,5 +348,72 @@ PROFILES: dict[str, StackProfile] = {
                 ("tests", ("sh", "-c", f"{_LINK_DEPS} && vitest run")),
             ),
         ),
+        StackProfile(
+            id="node-24-react",
+            title="React website (Vite + React + TypeScript, Vitest)",
+            language="typescript",
+            runtime="Node.js 24",
+            dependencies=(
+                "react",
+                "react-dom",
+                "vite",
+                "@vitejs/plugin-react",
+                "typescript",
+                "vitest",
+                "jsdom",
+                "@testing-library/react",
+                "@testing-library/jest-dom",
+                "@testing-library/user-event",
+                "@types/react",
+                "@types/react-dom",
+            ),
+            shared_files=("package.json", "tsconfig.json", "vite.config.ts", "README.md"),
+            test_paths=("tests/",),
+            conventions=(
+                "A browser-only single-page app (no backend server): index.html at the root "
+                "loads src/main.tsx, which renders <App /> from src/App.tsx (export function "
+                "App). Components live in src/ (.tsx), styles in src/styles.css; no external "
+                "URLs or CDNs. Data the app shows lives in src/ (sample records in a module, "
+                "state with React hooks; localStorage for anything people add). Tests in "
+                "tests/*.test.tsx use Vitest with jsdom and Testing Library, importing ../src/...; "
+                "tests/setup.ts imports '@testing-library/jest-dom/vitest'. package.json uses "
+                '"type": "module" with the preinstalled versions. UI tasks own src/ and require '
+                "ui_development; the setup task owns the shared files and index.html."
+            ),
+            image="agentflow-sandbox/node-24-react:1",
+            checks=(
+                ("typecheck", ("sh", "-c", f"{_REACT_DEPS} && tsc -p . --noEmit")),
+                ("tests", ("sh", "-c", f"{_REACT_DEPS} && vitest run")),
+                ("build", ("sh", "-c", f"{_REACT_DEPS} && {_REACT_BUILD}")),
+                (
+                    "ui",
+                    (
+                        "sh",
+                        "-c",
+                        f"{_REACT_DEPS} && {_REACT_BUILD} --logLevel error && python "
+                        "/opt/agentflow/checks/ui_smoke.py --dist /tmp/dist --html index.html "
+                        "--page src/App.tsx",
+                    ),
+                ),
+            ),
+            preview=("ui", ".agentflow/ui-preview.png"),
+            extra_task_skills=("ui_development",),
+            starter_files=(
+                ("package.json", _REACT_STARTER_PACKAGE),
+                ("tsconfig.json", _REACT_STARTER_TSCONFIG),
+                ("vite.config.ts", _REACT_STARTER_VITE),
+                ("index.html", _REACT_STARTER_HTML),
+                ("src/main.tsx", _REACT_STARTER_MAIN),
+                ("src/App.tsx", _REACT_STARTER_APP),
+                ("src/styles.css", _REACT_STARTER_CSS),
+                ("src/vite-env.d.ts", _REACT_STARTER_ENV),
+                ("tests/setup.ts", _REACT_STARTER_SETUP),
+                ("tests/App.test.tsx", _REACT_STARTER_TEST),
+            ),
+        ),
     )
 }
+
+# Profiles with a browser UI: planned user flows, screenshots and live previews (ADR-0062,
+# ADR-0078, ADR-0079).
+BROWSER_PROFILES = frozenset(p.id for p in PROFILES.values() if p.preview is not None)

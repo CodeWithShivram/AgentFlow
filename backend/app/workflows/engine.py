@@ -618,6 +618,23 @@ def request_recheck(session: _AddsRows, workflow: Workflow) -> uuid.UUID:
     )
 
 
+def request_preview(
+    session: _AddsRows, workflow: Workflow, preview_id: uuid.UUID, *, start: bool
+) -> uuid.UUID:
+    """Writes a `project.preview_start` or `project.preview_stop` outbox row (ADR-0078)."""
+    return outbox.enqueue(
+        session,
+        outbox.PROJECT_PREVIEW_START if start else outbox.PROJECT_PREVIEW_STOP,
+        workspace_id=workflow.workspace_id,
+        workflow_id=workflow.id,
+        payload={
+            "workspace_id": str(workflow.workspace_id),
+            "workflow_id": str(workflow.id),
+            "preview_id": str(preview_id),
+        },
+    )
+
+
 def request_package(
     session: _AddsRows, workflow: Workflow, *, partial_by: uuid.UUID | None = None
 ) -> uuid.UUID:

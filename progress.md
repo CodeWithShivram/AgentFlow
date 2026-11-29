@@ -2,8 +2,37 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.33 — Server-side Build it for me (Phase 9 complete since 9.8)
+- Last completed step: 9.35 — React website stack profile (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Steps 9.34 and 9.35 — live preview and React websites (ADR-0078, ADR-0079, 2026-11-29)
+- **One commit for both:** they share the preview runner, the project page and the profile set, so the changes could not be split cleanly.
+- **9.34 Live preview:**
+  - `app/sandbox/preview.py`: the app runs on an `--internal` Docker network (no internet, no host) with sandbox hardening. A gateway container runs only the platform's TCP relay and publishes one 127.0.0.1 port. Names come from the preview id.
+  - Migration 0043: `project_previews` (RLS; worker SELECT and UPDATE).
+  - Outbox events `project.preview_start`/`stop`; `preview_job` (claim → start → finish).
+  - Beat `stop_expired_previews` (every 60 s, 15-minute expiry).
+  - Routes `GET`/`POST`/`DELETE …/preview` (VIEWER reads; MEMBER acts; at most 3 active per workspace).
+  - The leftover sweep now covers `agentflow-prv-*` containers, networks and folders.
+  - UI: a **Live preview** card (start, open, stop, time left, failure reasons).
+- **9.35 React websites:**
+  - Profile `node-24-react` (Vite 8.4, React 19.3, TypeScript 7.0, Vitest 5.1, jsdom, Testing Library), with 10 starter files.
+  - Image `node-24-react:1`: built on the local `python-3.12-web:1` image (for Playwright and Chromium), Node 24, and `npm ci --ignore-scripts` from the committed lockfile.
+  - Checks: typecheck, tests, build and `ui`. `ui_smoke.py` gained `--dist/--html/--page`, so it serves a built site and names `index.html`/`src/App.tsx`.
+  - Planner `software_plan/v12` says when to choose React; React previews build the site and serve it; the run guide is npm-based.
+  - Browser profiles are now detected by `preview`, both in the backend and in the frontend's `BROWSER_PROFILES`.
+- **Test fix:** test role provisioning retries on PostgreSQL deadlocks. Two xdist workers granting the shared group roles at once deadlocked, erroring every test in one worker.
+- **Tests:**
+  - `test_previews.py` (API, jobs, expiry, limits) and `test_preview.py` (unit).
+  - Real Docker: `test_preview_sandbox.py` (page served; internet and host blocked; clean stop) and `test_react_profile.py` (the starter passes all four checks with a flow and screenshots; a type error fails; the React preview serves the build).
+  - Sweep, run-guide and profile tests; frontend `live-preview.test.tsx`.
+- **Parallel-safety fixes:** the relay's idle-transaction check counts only its own database, and the sandbox timeout test looks for its own container name. Other workers' sessions and containers had made both fail under `-n 4`.
+- **Checks:**
+  - Backend gate: **1444 passed, 2 skipped** (`-n 4`, 10.5 min).
+  - ruff, mypy and `alembic check` clean.
+  - Frontend: lint, typecheck, `npm test` (218 passed) and build passed.
+  - The images `python-3.12-web:1` and `node-24-react:1` were rebuilt locally.
+- **Environment note:** Docker Desktop stopped during the first gate run (the database became unreachable). It was restarted, and the gate was re-run.
 
 ## Step 9.33 — server-side Build it for me (ADR-0077, 2026-11-28)
 - **Why:** the client-side autopilot (ADR-0063) stopped when the tab closed.

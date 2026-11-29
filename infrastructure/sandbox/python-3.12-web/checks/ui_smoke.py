@@ -1,16 +1,19 @@
 """AgentFlow platform check (ADR-0057): a headless-browser smoke test of a project's web UI.
 
-Baked into the python-3.12-web sandbox image; generated code never supplies or changes it.
-Run in the project root (/work), offline. It starts the FastAPI app found at
-src/<package>/main.py (`app`) with uvicorn on 127.0.0.1, opens / in headless Chromium, and fails
+Baked into the python-3.12-web and node-24-react sandbox images; generated code never supplies or
+changes it. Run in the project root (/work), offline. It starts the FastAPI app found at
+src/<package>/main.py (`app`) with uvicorn on 127.0.0.1 (or, with `--dist <folder>`, serves a
+built single-page app from that folder, ADR-0079), opens / in headless Chromium, and fails
 on JavaScript errors, failed requests, missing accessibility basics, or a first page whose data
 APIs all return nothing (projects ship with sample data, ADR-0060). Then it runs the planned
 user flows from .agentflow/ui-flows.json, written by the platform (ADR-0062): click a button or
 link by its visible name, fill a field by its label, expect a visible text. It always tries to save a
 full-page screenshot to .agentflow/ui-preview.png for the platform to show. Messages name the
-files involved (static/... or src/...) so integration rework can reach the task that owns them.
+files involved (static/... or src/...; `--html` and `--page` name them for other layouts) so
+integration rework can reach the task that owns them.
 """
 
+import argparse
 import json
 import os
 import socket
@@ -28,6 +31,10 @@ BASE = f"http://127.0.0.1:{PORT}"
 SCREENSHOT = ROOT / ".agentflow" / "ui-preview.png"
 FLOWS = ROOT / ".agentflow" / "ui-flows.json"
 STEP_TIMEOUT_MS = 5_000
+# The page's HTML document and the file with its controls, named in messages (set in main).
+HTML = "static/index.html"
+PAGE = "static/index.html"
+DIST: Path | None = None
 LABEL_CHECK = """
 () => Array.from(document.querySelectorAll('input, select, textarea'))
   .filter(el => !['hidden', 'submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase()))
@@ -49,6 +56,9 @@ def find_app() -> str | None:
 
 def source_for(url: str) -> str:
     """The project file a page URL most likely comes from (static/<path>), for attribution."""
+    if DIST is not None:
+        # Built bundles have generated names: the page's source file is the useful pointer.
+        return PAGE if url.startswith(BASE) else url
     path = urlparse(url).path.lstrip("/") or "index.html"
     candidate = ROOT / "static" / path
     return f"static/{path}" if candidate.is_file() else url
@@ -100,7 +110,7 @@ def run_flow(browser: object, flow: dict, watch: object, number: int = 0) -> lis
         page.goto(f"{BASE}/", wait_until="networkidle", timeout=20_000)
         for step_number, step in enumerate(flow.get("steps", []), start=1):
             action, target = step.get("action"), str(step.get("target", ""))
-            where = f"static/index.html: UI flow '{name}' step {step_number} ({action} '{target}')"
+            where = f"{PAGE}: UI flow '{name}' step {step_number} ({action} '{target}')"
             try:
                 if action == "click":
                     # Anything a person clicks: buttons and links by their name, and checkboxes,
@@ -169,13 +179,32 @@ def wait_for_port(timeout: float) -> bool:
 
 
 def main() -> int:
-    module = find_app()
-    if module is None:
-        print("FAIL no FastAPI app found: src/<package>/main.py must define app = FastAPI().")
-        return 1
+    global HTML, PAGE, DIST
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dist", type=Path, help="serve this built single-page app instead")
+    parser.add_argument("--html", default="static/index.html")
+    parser.add_argument("--page", default="static/index.html")
+    options = parser.parse_args()
+    HTML, PAGE, DIST = options.html, options.page, options.dist
+    if DIST is not None:
+        if not (DIST / "index.html").is_file():
+            print(f"FAIL the build produced no index.html (check {HTML} and vite.config.ts).")
+            return 1
+        module = "the built site"
+        command = [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1",
+                   "--directory", str(DIST)]
+        server_file = HTML
+    else:
+        found = find_app()
+        if found is None:
+            print("FAIL no FastAPI app found: src/<package>/main.py must define app = FastAPI().")
+            return 1
+        module = found
+        command = [sys.executable, "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(PORT)]
+        server_file = f"src/{module.split('.')[0]}/main.py"
     env = {**os.environ, "PYTHONPATH": "src"}
     server = subprocess.Popen(  # noqa: S603 (fixed executable, platform-built arguments)
-        [sys.executable, "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(PORT)],
+        command,
         cwd=ROOT,
         env=env,
         stdout=subprocess.PIPE,
@@ -238,18 +267,18 @@ def main() -> int:
             response = page.goto(f"{BASE}/", wait_until="networkidle", timeout=20_000)
             if response is None or response.status != 200:
                 status = response.status if response else "no response"
-                problems.append(f"src/{module.split('.')[0]}/main.py: GET / returned {status}")
+                problems.append(f"{server_file}: GET / returned {status}")
             page.wait_for_timeout(500)
             if not (page.title() or "").strip():
-                problems.append("static/index.html: the page has no <title>")
+                problems.append(f"{HTML}: the page has no <title>")
             if not page.evaluate("() => document.documentElement.getAttribute('lang')"):
-                problems.append("static/index.html: <html> has no lang attribute")
+                problems.append(f"{HTML}: <html> has no lang attribute")
             for element in page.evaluate(LABEL_CHECK):
-                problems.append(f"static/index.html: form control without a label: {element}")
+                problems.append(f"{PAGE}: form control without a label: {element}")
             empty = empty_data(api_responses)
             if empty:
                 problems.append(
-                    f"src/{module.split('.')[0]}/main.py: the page shows no data: every API it "
+                    f"{server_file}: the page shows no data: every API it "
                     f"loaded returned an empty list ({', '.join(empty)}). Create sample records at "
                     "startup while the store is empty, so the first run shows content."
                 )

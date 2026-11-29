@@ -51,3 +51,12 @@ def test_the_report_lists_what_a_change_changed() -> None:
     assert "- Added (1): `src/x.py`" in report
     assert "- Changed (2): `README.md`, `static/app.js`" in report
     assert "- Removed (0): none" in report
+
+
+def test_react_sites_run_with_npm() -> None:
+    react = PROFILES["node-24-react"]
+    assert run_commands(react, ["package.json", "index.html", "src/App.tsx"])[:2] == [
+        "npm install",
+        "npm run dev",
+    ]
+    assert run_commands(react, ["src/App.tsx"]) == ["# See README.md for how to run it."]

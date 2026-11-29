@@ -271,12 +271,17 @@ def _collect(work: Path, paths: Sequence[str]) -> dict[str, bytes]:
 
 # Leftovers of runs a crash or a slow Docker interrupted (ADR-0075): only these names are swept.
 CONTAINER_PREFIX = "agentflow-sbx-"
-TEMP_PREFIXES = ("agentflow-sbx-", "agentflow-pkg-")
+# Live previews (ADR-0078) stop within 15 minutes; anything older was left by a crash.
+PREVIEW_PREFIX = "agentflow-prv-"
+CONTAINER_PREFIXES = (CONTAINER_PREFIX, PREVIEW_PREFIX)
+TEMP_PREFIXES = ("agentflow-sbx-", "agentflow-pkg-", PREVIEW_PREFIX)
 LEFTOVER_AGE = timedelta(hours=2)
 
 
 def _docker_time(text: str) -> datetime | None:
     """`docker ps` CreatedAt (`2026-11-28 17:24:01 +0000 UTC`) as an aware datetime."""
+    # Networks add fractional seconds (`17:43:15.655132466 +0000 UTC`); drop them.
+    text = re.sub(r"^(\S+ \d\d:\d\d:\d\d)\.\d+", r"\1", text)
     try:
         return datetime.strptime(text[:25], "%Y-%m-%d %H:%M:%S %z")
     except ValueError:
@@ -294,24 +299,33 @@ def sweep_leftovers(
     interrupted run left behind. Never touches anything without the platform's prefixes; when
     Docker is unavailable, only the folders are swept."""
     now = now or datetime.now(UTC)
-    removed = {"sandbox_containers": 0, "sandbox_folders": 0}
-    try:
-        listing = sandbox._quick(  # noqa: SLF001 (same module family: the runner's own Docker call)
-            "ps", "--all", "--filter", f"name={CONTAINER_PREFIX}",
-            "--format", "{{.ID}}\t{{.Names}}\t{{.CreatedAt}}",
-        )  # fmt: skip
-        lines = listing.stdout.splitlines() if listing.returncode == 0 else []
-    except SandboxUnavailableError:
-        lines = []
-    for line in lines:
-        parts = line.split("\t")
-        if len(parts) != 3 or not parts[1].startswith(CONTAINER_PREFIX):
-            continue
-        created = _docker_time(parts[2])
-        if created is not None and now - created > max_age:
+    removed = {"sandbox_containers": 0, "sandbox_folders": 0, "sandbox_networks": 0}
+    for kind, prefix in (
+        ("ps", CONTAINER_PREFIX),
+        ("ps", PREVIEW_PREFIX),
+        ("network", PREVIEW_PREFIX),
+    ):
+        listing_args = ("ps", "--all") if kind == "ps" else ("network", "ls")
+        name_field = "{{.Names}}" if kind == "ps" else "{{.Name}}"
+        try:
+            listing = sandbox._quick(  # noqa: SLF001 (the runner's own Docker call)
+                *listing_args, "--filter", f"name={prefix}",
+                "--format", "{{.ID}}\t" + name_field + "\t{{.CreatedAt}}",
+            )  # fmt: skip
+            lines = listing.stdout.splitlines() if listing.returncode == 0 else []
+        except SandboxUnavailableError:
+            break
+        for line in lines:
+            parts = line.split("\t")
+            if len(parts) != 3 or not parts[1].startswith(prefix):
+                continue
+            created = _docker_time(parts[2])
+            if created is None or now - created <= max_age:
+                continue
+            remove = ("rm", "--force", parts[0]) if kind == "ps" else ("network", "rm", parts[0])
             try:
-                if sandbox._quick("rm", "--force", parts[0]).returncode == 0:  # noqa: SLF001
-                    removed["sandbox_containers"] += 1
+                if sandbox._quick(*remove).returncode == 0:  # noqa: SLF001
+                    removed["sandbox_containers" if kind == "ps" else "sandbox_networks"] += 1
             except SandboxUnavailableError:
                 break
     root = temp_root or Path(tempfile.gettempdir())

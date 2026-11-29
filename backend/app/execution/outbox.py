@@ -42,6 +42,9 @@ PROJECT_PACKAGE = "project.package"
 WORKFLOW_PURGE = "workflow.purge"
 # Asks a worker to re-run a completed project's checks (ADR-0068).
 PROJECT_RECHECK = "project.recheck"
+# Asks a worker to start or stop a live preview of a web project (ADR-0078).
+PROJECT_PREVIEW_START = "project.preview_start"
+PROJECT_PREVIEW_STOP = "project.preview_stop"
 # Asks the orchestration graph to reassess a workflow (ADR-0025).
 WORKFLOW_ORCHESTRATE = "workflow.orchestrate"
 _MAX_BACKOFF_SECONDS = 300

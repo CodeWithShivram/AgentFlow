@@ -240,6 +240,8 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.31 | Hourly sweep of sandbox leftovers (containers, temp copies) | DONE (ADR-0075) |
 | 9.32 | Parallel test runs (pytest-xdist, per-process DB, roles and Redis db): gate 10–15 → 4–7 min | DONE (ADR-0076) |
 | 9.33 | Server-side Build it for me (API autopilot as the person; works with the page closed) | DONE (ADR-0077) |
+| 9.34 | Live preview of generated web apps (internal network + localhost gateway, 15-minute expiry) | DONE (ADR-0078) |
+| 9.35 | React website stack profile (Vite + React + TypeScript; browser checks and live preview) | DONE (ADR-0079) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

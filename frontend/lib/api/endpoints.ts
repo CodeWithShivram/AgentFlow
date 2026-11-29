@@ -33,6 +33,7 @@ import type {
   ProposalStatus,
   IntegrationRun,
   ProjectPackage,
+  ProjectPreview,
   ProjectProgress,
   SessionInfo,
   Task,
@@ -305,6 +306,17 @@ export function createEndpoints(client: ApiClient) {
       /** Queues a package of the current state (ADMIN); PARTIAL unless it passed integration. */
       requestPackage: (workspaceId: Uuid, workflowId: Uuid) =>
         client.post<void>(`${wf(workspaceId, workflowId)}/packages`),
+      /** Live preview of a web project (ADR-0078): the latest one, start, stop. */
+      preview: (workspaceId: Uuid, workflowId: Uuid) =>
+        client.get<ProjectPreview | null>(
+          `${wf(workspaceId, workflowId)}/preview`,
+        ),
+      startPreview: (workspaceId: Uuid, workflowId: Uuid) =>
+        client.post<ProjectPreview>(`${wf(workspaceId, workflowId)}/preview`),
+      stopPreview: (workspaceId: Uuid, workflowId: Uuid) =>
+        client.delete<ProjectPreview | null>(
+          `${wf(workspaceId, workflowId)}/preview`,
+        ),
       /** Server-side "Build it for me" (ADR-0077): start and stop. */
       startAutopilot: (workspaceId: Uuid, workflowId: Uuid) =>
         client.post<Workflow>(`${wf(workspaceId, workflowId)}/autopilot`),

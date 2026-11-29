@@ -57,6 +57,9 @@ def setup_commands(profile: StackProfile) -> list[str]:
             "PYTHONPATH=src python -m pytest --import-mode=importlib",
             '# Windows PowerShell: $env:PYTHONPATH = "src"',
         ]
+    if profile.id == "node-24-react":
+        # package.json pins the image's versions (ADR-0079).
+        return ["npm install", "npm run typecheck", "npm test", "npm run build"]
     return [f"npm install {packages}", "npx tsc -p . --noEmit", "npx vitest run"]
 
 
@@ -70,6 +73,8 @@ def run_commands(profile: StackProfile, paths: list[str]) -> list[str]:
     packages = sorted(
         {p.split("/")[1] for p in paths if p.startswith("src/") and p.count("/") >= 2}
     )
+    if profile.id == "node-24-react" and "package.json" in paths:
+        return ["npm install", "npm run dev", "# then open the address Vite prints"]
     if profile.language != "python":
         return ["# See README.md for how to run it."]
     web = [p for p in packages if f"src/{p}/main.py" in paths]

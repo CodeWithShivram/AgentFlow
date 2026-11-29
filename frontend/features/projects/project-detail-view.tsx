@@ -22,6 +22,11 @@ import { DeleteWorkflowAction } from "@/features/workflows/delete-workflow";
 import { AUTOPILOT_STATUSES, BuildForMe } from "./build-for-me";
 import { Deliverables, PackageNowAction } from "./deliverables";
 import { IntegrationRuns } from "./integration-runs";
+import {
+  BROWSER_PROFILES,
+  LivePreview,
+  PREVIEW_STATUSES,
+} from "./live-preview";
 import { latestPreview, UiPreview } from "./ui-preview";
 import { PACKAGEABLE_STATUSES, projectName } from "./phase";
 import { PhaseBadge, ProgressSummary } from "./project-progress";
@@ -182,7 +187,7 @@ export function ProjectDetailView() {
       </Card>
 
       {wf.project_spec?.ui_flows?.length ||
-      wf.project_spec?.stack_profile === "python-3.12-web" ? (
+      BROWSER_PROFILES.has(wf.project_spec?.stack_profile ?? "") ? (
         <Card role="region" aria-label="Planned user flows">
           <CardHeader>
             <CardTitle>
@@ -210,6 +215,20 @@ export function ProjectDetailView() {
               runs={integrations.data}
               flows={wf.project_spec?.ui_flows ?? []}
             />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {BROWSER_PROFILES.has(wf.project_spec?.stack_profile ?? "") &&
+      PREVIEW_STATUSES.has(wf.status) ? (
+        <Card role="region" aria-label="Live preview">
+          <CardHeader>
+            <CardTitle>
+              <h2>Live preview</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LivePreview workflowId={wf.id} canStart={canChange} />
           </CardContent>
         </Card>
       ) : null}

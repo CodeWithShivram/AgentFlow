@@ -6,10 +6,13 @@ Needs Docker and the images from `scripts/sandbox.ps1 build`; skipped otherwise 
 
 import shutil
 import subprocess
+import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from app.sandbox import runner as runner_module
 from app.sandbox.runner import (
     DockerSandbox,
     SandboxLimits,
@@ -127,13 +130,24 @@ def test_host_environment_never_reaches_the_container(
 
 
 @needs_python
-def test_timeouts_kill_and_remove_the_container(tmp_path: Path) -> None:
+def test_timeouts_kill_and_remove_the_container(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A known container name: other xdist workers run sandbox containers at the same time.
+    fixed = uuid.uuid4()
+    monkeypatch.setattr(runner_module, "uuid", SimpleNamespace(uuid4=lambda: fixed))
     started = DockerSandbox(SandboxLimits(timeout_seconds=5))
     result = started.run(PYTHON, _project(tmp_path, {"main.py": "import time\ntime.sleep(60)\n"}),
                          ["python", "main.py"])  # fmt: skip
     assert result.timed_out and result.exit_code is None and not result.succeeded
     left = subprocess.run(  # noqa: S603
-        [shutil.which("docker") or "docker", "ps", "-aq", "--filter", "name=agentflow-sbx-"],
+        [
+            shutil.which("docker") or "docker",
+            "ps",
+            "-aq",
+            "--filter",
+            f"name=agentflow-sbx-{fixed.hex[:16]}",
+        ],  # fmt: skip
         capture_output=True,
         text=True,
         check=True,
