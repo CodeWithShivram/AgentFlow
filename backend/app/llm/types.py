@@ -35,6 +35,18 @@ class TransientModelError(Exception):
     lost). Adapters raise it; the gateway retries and falls back (ADR-0066)."""
 
 
+class KeyFailureError(Exception):
+    """The key (or its model) cannot serve calls for now: rate limited, out of credit, rejected,
+    or the model does not exist for it. With workspace keys the gateway rests that key and tries
+    the next one (ADR-0082). `code` is one of `app.llm.keys.COOLDOWNS`; `retry_after` is the
+    provider's own hint in seconds, if it gave one."""
+
+    def __init__(self, code: str, retry_after: float | None = None) -> None:
+        super().__init__(code)
+        self.code = code
+        self.retry_after = retry_after
+
+
 @dataclass(frozen=True)
 class CallContext:
     """Where the usage of a call belongs. Every call belongs to a workspace."""
@@ -69,8 +81,15 @@ class ModelAdapter(Protocol):
     def provider(self) -> str: ...
 
     def complete(
-        self, request: ModelRequest, *, model: str, response_format: type[BaseModel] | None
-    ) -> AdapterResult: ...
+        self,
+        request: ModelRequest,
+        *,
+        model: str,
+        response_format: type[BaseModel] | None,
+        api_key: str | None = None,
+    ) -> AdapterResult:
+        """`api_key` is a workspace key (ADR-0082); None means the platform's own."""
+        ...
 
 
 @dataclass(frozen=True)

@@ -45,6 +45,8 @@ PROJECT_RECHECK = "project.recheck"
 # Asks a worker to start or stop a live preview of a web project (ADR-0078).
 PROJECT_PREVIEW_START = "project.preview_start"
 PROJECT_PREVIEW_STOP = "project.preview_stop"
+# Asks a worker to test a workspace model key with one tiny call (ADR-0082).
+MODEL_KEY_TEST = "model_key.test"
 # Asks the orchestration graph to reassess a workflow (ADR-0025).
 WORKFLOW_ORCHESTRATE = "workflow.orchestrate"
 _MAX_BACKOFF_SECONDS = 300

@@ -275,6 +275,10 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
 - Joint fixes and attention (ADR-0081): a failure naming files of the tests' owner and a code owner gets one fix task
   owning both scopes (`integration_rework.fix_groups`). `app/services/attention.py` `reasons` (pure, fixed codes incl.
   STALLED after 15 min idle) feeds `GET …/workflows/attention` and progress `attention`; the UI maps codes in `phase.ts`.
+- Workspace model keys (ADR-0082): `model_credentials` (AES-GCM under `MODEL_KEYS_MASTER_KEY`, `app/llm/keys.py`; the
+  API only encrypts, workers decrypt per call; never return or log keys, only `key_hint`). A workspace with enabled keys
+  uses only them, in order; `KeyFailureError` codes rest a key (`COOLDOWNS`) and fail over, errors that fail with any
+  key do not. Every usage row records `credential_id` and the serving provider. Admin routes `/model-keys`.
 - Workflow events are append-only.
 
 ## Security

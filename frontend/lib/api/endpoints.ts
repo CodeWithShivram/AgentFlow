@@ -34,6 +34,10 @@ import type {
   IntegrationRun,
   ProjectPackage,
   ProjectPreview,
+  ModelKey,
+  ModelKeyChange,
+  ModelKeyInput,
+  ModelKeys,
   ProjectProgress,
   SessionInfo,
   Task,
@@ -89,6 +93,26 @@ export function createEndpoints(client: ApiClient) {
       me: () => client.get<Me>("/auth/me"),
     },
 
+    /** Workspace model keys (ADR-0082), admins only. Keys go in, never out. */
+    modelKeys: {
+      list: (workspaceId: Uuid) =>
+        client.get<ModelKeys>(`${ws(workspaceId)}/model-keys`),
+      create: (workspaceId: Uuid, input: ModelKeyInput) =>
+        client.post<ModelKey>(`${ws(workspaceId)}/model-keys`, input),
+      update: (workspaceId: Uuid, keyId: Uuid, change: ModelKeyChange) =>
+        client.patch<ModelKey>(
+          `${ws(workspaceId)}/model-keys/${enc(keyId)}`,
+          change,
+        ),
+      reorder: (workspaceId: Uuid, ids: Uuid[]) =>
+        client.post<ModelKey[]>(`${ws(workspaceId)}/model-keys/order`, { ids }),
+      test: (workspaceId: Uuid, keyId: Uuid) =>
+        client.post<ModelKey>(
+          `${ws(workspaceId)}/model-keys/${enc(keyId)}/test`,
+        ),
+      remove: (workspaceId: Uuid, keyId: Uuid) =>
+        client.delete<void>(`${ws(workspaceId)}/model-keys/${enc(keyId)}`),
+    },
     workspaces: {
       list: (query: PageQuery = {}) =>
         client.get<Page<Workspace>>("/workspaces", { query: { ...query } }),

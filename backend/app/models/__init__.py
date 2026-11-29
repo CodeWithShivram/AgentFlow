@@ -35,6 +35,7 @@ from app.models.intervention import (
     InterventionSubject,
     InterventionType,
 )
+from app.models.model_credential import ModelCredential
 from app.models.plan import WorkflowPlan
 from app.models.pricing import ModelPrice, PricingVersion
 from app.models.project_integration import IntegrationStatus, ProjectIntegration
@@ -98,6 +99,7 @@ __all__ = [
     "LlmCallStatus",
     "LlmUsage",
     "ModelPrice",
+    "ModelCredential",
     "OutboxEvent",
     "OutboxStatus",
     "PauseReason",

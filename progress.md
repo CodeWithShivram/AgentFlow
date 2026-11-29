@@ -2,8 +2,29 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.37 — Joint fixes and project attention (Phase 9 complete since 9.8)
+- Last completed step: 9.38 — Workspace model keys with failover (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.38 — workspace model keys with ordered failover (ADR-0082, 2026-11-29)
+- **Storage:** `model_credentials` (migration 0044, RLS), keys AES-256-GCM under `MODEL_KEYS_MASTER_KEY`.
+  - The associated data binds each value to its workspace, row and provider.
+  - New dependency: `cryptography` 50.0.2.
+  - A master key was generated into the local `.env` (not printed, gitignored).
+- **API:** `/workspaces/{id}/model-keys` (ADMIN): list, add, `PATCH` (label, model, enabled, replace key), `POST …/order`, test, delete. Delete is soft and wipes the ciphertext.
+- **Gateway:**
+  - `KeyStore`/`DatabaseKeyStore` give the workspace's enabled keys in order.
+  - `KeyFailureError` codes (rate limited, out of credit, rejected, model not found) rest the key and fail over; overloads retry the same key first; malformed requests fail at once.
+  - Usage rows get `credential_id` and the serving provider.
+  - Fixed: the fallback model reused MODEL_API_KEY, and fallback calls recorded the main model's provider.
+- **Worker:** `model_key.test` makes one tiny recorded call (`credential_test`, a platform purpose).
+- **UI:** Settings → Model providers (order, enable, test, replace, delete; hints only).
+- **Tests:**
+  - `test_model_keys.py` (crypto binding, classification, rests, failover order, records, no failover for malformed requests, no platform fallback when keys exist, key tests).
+  - `test_model_keys_api.py` (API and admin rules, never returning the key, worker test, rest-and-next through the database, usage `credential_id`).
+  - Frontend `model-keys.test.tsx`.
+  - Two tests updated for intended changes: a rate limit is now recorded as `KEY_RATE_LIMITED`, and `credential_test` is a platform purpose.
+  - PyJWT's types changed with `cryptography` installed; one deliberate `alg=none` test got a type ignore.
+- **Checks:** backend gate **1487 passed, 2 skipped** (`-n 4`, 8.5 min); ruff, mypy and `alembic check` clean; frontend lint, typecheck, 223 tests and build passed.
 
 ## Step 9.37 — joint fixes and why a project needs a person (ADR-0081, 2026-11-29)
 - **Joint fixes:** when a failure names files of both the tests' owner and a code owner, one fix task owns both scopes. It is led by the UI owner, else a non-setup code owner. Unattributed failures keep one fix per owner.

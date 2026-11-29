@@ -1057,3 +1057,41 @@ export interface ProjectPackage {
   /** Change projects (ADR-0069): files added, changed and removed against the previous version. */
   changes?: { added: string[]; changed: string[]; removed: string[] } | null;
 }
+
+/** A workspace model key (ADR-0082). The key itself is never returned: only its hint. */
+export interface ModelKey {
+  id: Uuid;
+  provider: string;
+  label: string;
+  model: string;
+  key_hint: string;
+  position: number;
+  enabled: boolean;
+  resting_until: string | null;
+  last_error_code: string | null;
+  last_used_at: string | null;
+  test_status: "PENDING" | "OK" | "FAILED" | null;
+  test_error_code: string | null;
+  tested_at: string | null;
+  created_at: string;
+}
+
+export interface ModelKeys {
+  storage_available: boolean;
+  providers: { id: string; name: string }[];
+  keys: ModelKey[];
+}
+
+export interface ModelKeyInput {
+  provider: string;
+  label: string;
+  model: string;
+  key: string;
+}
+
+export interface ModelKeyChange {
+  label?: string;
+  model?: string;
+  enabled?: boolean;
+  key?: string;
+}

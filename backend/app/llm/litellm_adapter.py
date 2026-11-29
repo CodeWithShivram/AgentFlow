@@ -16,6 +16,7 @@ Hardening:
 
 import logging
 import os
+import re
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -36,8 +37,10 @@ from litellm import exceptions as litellm_exceptions  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from app.core.config import Settings  # noqa: E402
+from app.llm import keys  # noqa: E402
 from app.llm.types import (  # noqa: E402
     AdapterResult,
+    KeyFailureError,
     ModelRequest,
     ProviderUsage,
     TransientModelError,
@@ -65,15 +68,54 @@ def _harden_litellm() -> None:
 _harden_litellm()
 
 
-# Provider failures that may succeed later (ADR-0066): 503 overloaded, 429 rate limited, 500,
-# timeouts and lost connections. Bad requests and authentication errors are never retried.
+# Provider failures that may succeed later (ADR-0066): 503 overloaded, 500, timeouts and lost
+# connections. Rate limits and key problems are KeyFailureErrors (ADR-0082); bad requests fail.
 _TRANSIENT = (
     litellm_exceptions.ServiceUnavailableError,
-    litellm_exceptions.RateLimitError,
     litellm_exceptions.InternalServerError,
     litellm_exceptions.Timeout,
     litellm_exceptions.APIConnectionError,
 )
+# Words providers use when a key has no credit or quota left (OpenAI `insufficient_quota`,
+# Anthropic "credit balance is too low", Gemini quota messages).
+_OUT_OF_CREDIT = re.compile(
+    r"insufficient_quota|credit balance|billing|exceeded your current quota|quota exceeded",
+    re.IGNORECASE,
+)
+
+
+def _retry_after(error: Exception) -> float | None:
+    headers = getattr(getattr(error, "response", None), "headers", None)
+    try:
+        value = headers.get("retry-after") if headers is not None else None
+        return float(value) if value is not None else None
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def classify(error: Exception) -> Exception | None:
+    """The gateway's view of a provider error: a KeyFailureError (this key or model cannot serve
+    calls now), a TransientModelError (may succeed later), or None (the same with any key: a
+    malformed request, a too-long prompt, a content policy refusal). Reads only the error's type
+    and fixed markers in its message; the message itself is never kept."""
+    text = str(error)
+    if isinstance(error, litellm_exceptions.RateLimitError):
+        if _OUT_OF_CREDIT.search(text):
+            return KeyFailureError(keys.KEY_QUOTA_EXHAUSTED)
+        return KeyFailureError(keys.KEY_RATE_LIMITED, _retry_after(error))
+    if isinstance(error, litellm_exceptions.PaymentRequiredError):
+        return KeyFailureError(keys.KEY_QUOTA_EXHAUSTED)
+    if isinstance(
+        error, (litellm_exceptions.AuthenticationError, litellm_exceptions.PermissionDeniedError)
+    ):
+        return KeyFailureError(keys.KEY_INVALID)
+    if isinstance(error, litellm_exceptions.NotFoundError):
+        return KeyFailureError(keys.MODEL_NOT_FOUND)
+    if isinstance(error, litellm_exceptions.BadRequestError) and _OUT_OF_CREDIT.search(text):
+        return KeyFailureError(keys.KEY_QUOTA_EXHAUSTED)  # Anthropic reports credit as a 400
+    if isinstance(error, _TRANSIENT):
+        return TransientModelError(type(error).__name__)
+    return None
 
 
 class ModelConfigurationError(ValueError):
@@ -159,8 +201,21 @@ class LiteLLMAdapter:
     def provider(self) -> str:
         return self._provider
 
+    def provider_for(self, model: str) -> str:
+        """The provider LiteLLM routes `model` to (a fallback may be another provider's)."""
+        try:
+            _, provider, _, _ = litellm.get_llm_provider(model, api_base=self._api_base)
+        except Exception:  # noqa: BLE001 (an unroutable model fails on the call itself)
+            return self._provider
+        return str(provider)
+
     def complete(
-        self, request: ModelRequest, *, model: str, response_format: type[BaseModel] | None
+        self,
+        request: ModelRequest,
+        *,
+        model: str,
+        response_format: type[BaseModel] | None,
+        api_key: str | None = None,
     ) -> AdapterResult:
         arguments: dict[str, Any] = {
             "model": model,
@@ -174,9 +229,12 @@ class LiteLLMAdapter:
             # unsupported setting is dropped instead of failing the call.
             "drop_params": True,
         }
-        if self._api_key is not None:
+        if api_key is not None:
+            arguments["api_key"] = api_key  # a workspace key (ADR-0082)
+        elif self._api_key is not None:
             arguments["api_key"] = self._api_key.get_secret_value()
-        if self._api_base is not None:
+        # MODEL_API_BASE belongs to the platform's own model, never to a workspace key's.
+        if self._api_base is not None and api_key is None:
             arguments["api_base"] = self._api_base
         if response_format is not None and litellm.supports_response_schema(model=model):
             # Not strict: providers differ in the JSON Schema they accept. The gateway validates
@@ -191,8 +249,11 @@ class LiteLLMAdapter:
             }
         try:
             response = self._completion(**arguments)
-        except _TRANSIENT as error:
-            raise TransientModelError(type(error).__name__) from error
+        except Exception as error:
+            mapped = classify(error)
+            if mapped is None:
+                raise
+            raise mapped from error
         content = response.choices[0].message.content
         return AdapterResult(
             text=content if isinstance(content, str) else "",

@@ -244,6 +244,7 @@ Inserted by the owner on 2026-11-26 from `docs/AgentFlow_Claude_Code_Master_Play
 | 9.35 | React website stack profile (Vite + React + TypeScript; browser checks and live preview) | DONE (ADR-0079) |
 | 9.36 | Planned flows as the shared specification of the page (planner and task rules) | DONE (ADR-0080) |
 | 9.37 | Joint fixes for code and its tests; why a project needs a person (incl. stalled) | DONE (ADR-0081) |
+| 9.38 | Workspace model keys: encrypted storage, Model providers page, ordered failover, per-key tracking | DONE (ADR-0082) |
 
 Acceptance (phase): the playbook's §16 test passes with the mock provider. A project is COMPLETED only when every required task and the integration gate pass; otherwise it is shown as FAILED, BLOCKED or PARTIAL with reasons. Each step refines its acceptance criteria at its start.
 

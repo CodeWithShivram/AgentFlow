@@ -1,5 +1,7 @@
 """Centralized application settings, loaded from the environment and the repo-root .env."""
 
+import base64
+import binascii
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -107,6 +109,10 @@ class Settings(BaseSettings):
     # model after a short backoff, then the optional fallback model (a LiteLLM model string).
     model_transient_retries: int = Field(default=1, ge=0, le=3)
     model_fallback_name: str | None = Field(default=None, min_length=1, max_length=200)
+    # Workspace model keys (ADR-0082): the master key that encrypts them at rest, 32 random bytes
+    # as URL-safe base64 (`python -m app.llm.keys new-master-key` prints one). Without it,
+    # workspaces cannot store keys and every call uses MODEL_API_KEY as before.
+    model_keys_master_key: SecretStr | None = None
     # Server-side "Build it for me" (ADR-0077): seconds between the API's autopilot passes;
     # 0 turns the loop off (tests drive `autopilot.tick` themselves).
     autopilot_poll_seconds: float = Field(default=3.0, ge=0, le=60)
@@ -152,6 +158,13 @@ class Settings(BaseSettings):
             and self.model_api_base is None
         ):
             raise ValueError("MODEL_API_KEY is required for litellm unless MODEL_API_BASE is set")
+        if self.model_keys_master_key is not None:
+            try:
+                raw = base64.urlsafe_b64decode(self.model_keys_master_key.get_secret_value())
+            except (ValueError, binascii.Error):
+                raw = b""
+            if len(raw) != 32:
+                raise ValueError("MODEL_KEYS_MASTER_KEY must be 32 bytes as URL-safe base64")
         if self.is_production:
             if self.auth_cookie_secure is False:
                 raise ValueError("AUTH_COOKIE_SECURE cannot be false in production")
@@ -187,6 +200,8 @@ class Settings(BaseSettings):
             secrets.append(("API_DB_PASSWORD", self.api_db_password))
         if self.model_api_key is not None:
             secrets.append(("MODEL_API_KEY", self.model_api_key))
+        if self.model_keys_master_key is not None:
+            secrets.append(("MODEL_KEYS_MASTER_KEY", self.model_keys_master_key))
         weak = [
             name
             for name, secret in secrets
@@ -272,6 +287,11 @@ class Settings(BaseSettings):
             *([self.worker_db_password.get_secret_value()] if self.worker_db_password else []),
             *([self.api_db_password.get_secret_value()] if self.api_db_password else []),
             *([self.model_api_key.get_secret_value()] if self.model_api_key else []),
+            *(
+                [self.model_keys_master_key.get_secret_value()]
+                if self.model_keys_master_key
+                else []
+            ),
         ]
         return [v for v in values if len(v) >= _MIN_REDACTABLE_SECRET_LENGTH]
 

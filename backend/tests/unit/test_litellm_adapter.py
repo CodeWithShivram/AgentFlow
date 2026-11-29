@@ -166,7 +166,8 @@ def test_a_provider_error_is_one_failed_call_without_retries_or_leaked_text() ->
     assert len(completion.calls) == 1
     assert FAKE_KEY not in str(raised.value)
     (record,) = recorder.records
-    assert record.status == LlmCallStatus.FAILED and record.error_code == "MODEL_UNAVAILABLE"
+    # A rate limit is a key failure (ADR-0082); on the platform key it is retried as before.
+    assert record.status == LlmCallStatus.FAILED and record.error_code == "KEY_RATE_LIMITED"
     assert record.usage is None and record.provider == "anthropic"
 
 

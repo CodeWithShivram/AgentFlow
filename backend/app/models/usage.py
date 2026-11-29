@@ -118,5 +118,8 @@ class LlmUsage(Base):
     )
     # A short code only; never provider error text, prompts or outputs.
     error_code: Mapped[str | None] = mapped_column(String(64))
+    # The workspace key that served the call (ADR-0082); NULL for the platform's MODEL_API_KEY.
+    # Keys are never hard-deleted (their ciphertext is wiped), so the link always resolves.
+    credential_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("model_credentials.id"))
     latency_ms: Mapped[int]
     created_at: Mapped[datetime] = created_at_column()

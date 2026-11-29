@@ -68,7 +68,9 @@ def test_totals_keep_currencies_and_bases_apart() -> None:
 
 def test_the_platforms_purposes_match_its_jobs() -> None:
     # Calls with these purposes are the platform's even when they record an attempt (ADR-0041).
+    from app.llm.gateway import KEY_TEST_PURPOSE
     from app.planning import analysis, plan
     from app.verification import semantic
 
-    assert {analysis.PURPOSE, plan.PURPOSE, semantic.PURPOSE} == PLATFORM_PURPOSES
+    jobs = {analysis.PURPOSE, plan.PURPOSE, semantic.PURPOSE, KEY_TEST_PURPOSE}
+    assert jobs == PLATFORM_PURPOSES

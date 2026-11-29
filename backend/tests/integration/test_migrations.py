@@ -45,6 +45,7 @@ EXPECTED_TABLES = {
     "project_integrations",
     "project_packages",
     "project_previews",
+    "model_credentials",
     "artifacts",
     "workspace_applications",
     "verification_results",

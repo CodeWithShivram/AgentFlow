@@ -39,6 +39,8 @@ class CallRecord:
     provider_request_id: str | None
     error_code: str | None
     latency_ms: int
+    # The workspace key that served the call (ADR-0082); None for the platform's key.
+    credential_id: uuid.UUID | None = None
 
 
 def usage_source(usage: ProviderUsage | None, *, provider_reports_usage: bool) -> UsageSource:
@@ -83,6 +85,7 @@ def record_model_call(factory: sessionmaker[Session], record: CallRecord) -> uui
         provider_request_id=record.provider_request_id,
         error_code=record.error_code,
         latency_ms=record.latency_ms,
+        credential_id=record.credential_id,
     )
     with session_scope(factory) as session:
         price, version, reports = _price_in_force(session, record.provider, record.model)

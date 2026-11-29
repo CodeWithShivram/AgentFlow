@@ -27,7 +27,13 @@ from app.api.deps import Principal, get_websocket_principal
 from app.core.config import Settings
 from app.main import create_app
 from app.models import Base
-from tests.conftest import ALLOWED_ORIGIN, UNIT_JWT_KEY, UNIT_JWT_KEY_ID, make_client
+from tests.conftest import (
+    ALLOWED_ORIGIN,
+    TEST_MODEL_KEYS_MASTER,
+    UNIT_JWT_KEY,
+    UNIT_JWT_KEY_ID,
+    make_client,
+)
 from tests.integration.api_helpers import ClientFactory
 
 INFRA_HINT = (
@@ -162,6 +168,7 @@ def api_settings(migrated_database_url: URL, api_role: tuple[str, str]) -> Itera
         service_name=f"agentflow-it-{uuid.uuid4().hex[:8]}",
         redis_db=TEST_REDIS_DB,
         autopilot_poll_seconds=0,  # tests drive autopilot.tick themselves (ADR-0077)
+        model_keys_master_key=TEST_MODEL_KEYS_MASTER,
         auth_jwt_signing_keys={UNIT_JWT_KEY_ID: UNIT_JWT_KEY},
         auth_jwt_active_key_id=UNIT_JWT_KEY_ID,
         cors_allowed_origins=[ALLOWED_ORIGIN],

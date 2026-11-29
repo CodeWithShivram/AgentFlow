@@ -113,7 +113,8 @@ def test_unknown_key_id_is_rejected() -> None:
 # The forged HS512 token deliberately reuses the 42-byte HS256 key; PyJWT warns about that.
 @pytest.mark.filterwarnings("ignore::jwt.warnings.InsecureKeyLengthWarning")
 def test_algorithm_none_and_other_algorithms_are_rejected() -> None:
-    unsigned = jwt.encode(_claims(), None, algorithm="none", headers={"kid": UNIT_JWT_KEY_ID})
+    # PyJWT's types (with `cryptography` installed) do not allow the key None used by "none".
+    unsigned = jwt.encode(_claims(), None, algorithm="none", headers={"kid": UNIT_JWT_KEY_ID})  # type: ignore[arg-type]
     hs512 = jwt.encode(_claims(), UNIT_JWT_KEY, algorithm="HS512", headers={"kid": UNIT_JWT_KEY_ID})
 
     for token in (unsigned, hs512, "not-a-jwt", ""):

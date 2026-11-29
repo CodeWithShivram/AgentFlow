@@ -45,6 +45,8 @@ class MockModelAdapter:
         # None = the shared registry, read at call time so later registrations count.
         self._defaults = None if defaults is None else dict(defaults)
         self._scripts: dict[str, deque[str | Exception]] = defaultdict(deque)
+        # (model, key) of each call (key None = the platform's); tests check failover with it.
+        self.calls: list[tuple[str, str | None]] = []
         self.requests: list[ModelRequest] = []
 
     @property
@@ -59,9 +61,15 @@ class MockModelAdapter:
         self._scripts[purpose].extend(replies)
 
     def complete(
-        self, request: ModelRequest, *, model: str, response_format: type[BaseModel] | None
+        self,
+        request: ModelRequest,
+        *,
+        model: str,
+        response_format: type[BaseModel] | None,
+        api_key: str | None = None,
     ) -> AdapterResult:
         self.requests.append(request)
+        self.calls.append((model, api_key))
         prompt = json.dumps([m.model_dump() for m in request.messages], sort_keys=True)
         queue = self._scripts.get(request.purpose)
         if queue:

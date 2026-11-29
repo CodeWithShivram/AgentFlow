@@ -17,6 +17,7 @@ from app.agents.specialists import AgentRuntimeUnavailableError
 from app.artifacts.records import storage_from_settings
 from app.db.sync_session import get_worker_session_factory, session_scope
 from app.execution import cleanup, heartbeat, outbox, recovery, relay, runner
+from app.llm import key_store
 from app.llm.gateway import ModelGatewayError, get_model_gateway
 from app.orchestration import job as orchestration_job
 from app.planning import analysis, plan
@@ -46,6 +47,7 @@ EVENT_ROUTES = {
     outbox.PROJECT_RECHECK: ("agentflow.recheck_project", EXECUTION_QUEUE),
     outbox.PROJECT_PREVIEW_START: ("agentflow.start_preview", EXECUTION_QUEUE),
     outbox.PROJECT_PREVIEW_STOP: ("agentflow.stop_preview", EXECUTION_QUEUE),
+    outbox.MODEL_KEY_TEST: ("agentflow.test_model_key", EXECUTION_QUEUE),
 }
 # The identifiers each event's task needs; a payload missing one can never be consumed.
 _WORKFLOW_IDS = frozenset({"workspace_id", "workflow_id"})
@@ -63,6 +65,7 @@ REQUIRED_PAYLOAD = {
     outbox.PROJECT_RECHECK: _WORKFLOW_IDS,
     outbox.PROJECT_PREVIEW_START: _WORKFLOW_IDS | {"preview_id"},
     outbox.PROJECT_PREVIEW_STOP: _WORKFLOW_IDS | {"preview_id"},
+    outbox.MODEL_KEY_TEST: frozenset({"workspace_id", "credential_id"}),
 }
 _FINISH_ATTEMPTS = 3
 # Default agent timeout (handoff section 6): 600 s. Hard limit gives the soft one room to finish.
@@ -512,3 +515,19 @@ def stop_expired_previews() -> int:
     if expired:
         logger.info("previews expired", extra={"count": len(expired)})
     return len(expired)
+
+
+@celery_app.task(name="agentflow.test_model_key", soft_time_limit=90, time_limit=120)
+def test_model_key(event_id: str, workspace_id: str, credential_id: str) -> str:
+    """An admin's test of a workspace model key (ADR-0082): one tiny recorded call."""
+    master = settings.model_keys_master_key
+    outcome = key_store.run_key_test(
+        get_worker_session_factory(),
+        get_model_gateway(),
+        master.get_secret_value() if master else None,
+        event_id=uuid.UUID(event_id),
+        workspace_id=uuid.UUID(workspace_id),
+        credential_id=uuid.UUID(credential_id),
+    )
+    logger.info("model key test", extra={"event_id": event_id, "outcome": outcome})
+    return outcome

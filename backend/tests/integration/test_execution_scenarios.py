@@ -467,10 +467,17 @@ class _SlowAdapter(MockModelAdapter):
     """The mock provider, taking long enough per call that parallel attempts overlap."""
 
     def complete(
-        self, request: ModelRequest, *, model: str, response_format: type[BaseModel] | None
+        self,
+        request: ModelRequest,
+        *,
+        model: str,
+        response_format: type[BaseModel] | None,
+        api_key: str | None = None,
     ) -> AdapterResult:
         time.sleep(1.0)
-        return super().complete(request, model=model, response_format=response_format)
+        return super().complete(
+            request, model=model, response_format=response_format, api_key=api_key
+        )
 
 
 def test_a_real_worker_runs_a_diamond_with_parallel_middle_tasks(

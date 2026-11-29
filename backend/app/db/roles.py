@@ -70,6 +70,8 @@ WORKER_GRANTS: dict[str, tuple[str, ...]] = {
     "project_packages": ("SELECT", "INSERT"),
     # Live previews (ADR-0078): the worker records RUNNING/FAILED/STOPPED.
     "project_previews": ("SELECT", "UPDATE"),
+    # Workspace model keys (ADR-0082): read and decrypt for calls; rest keys and record tests.
+    "model_credentials": ("SELECT", "UPDATE"),
     # Stored artifacts (ADR-0047): created by platform jobs; deletion marks the row.
     "artifacts": ("SELECT", "INSERT", "UPDATE"),
     # LangGraph checkpoints (ADR-0026): the library upserts; the hourly cleanup deletes.

@@ -42,7 +42,10 @@ LABEL_LENGTH = 120
 PLATFORM = "platform:"
 # The platform's own model calls (analysis, planning, semantic evaluation). An evaluation records
 # the attempt it judges, but its cost is the platform's, not the evaluated agent's.
-PLATFORM_PURPOSES = frozenset({"prompt_analysis", "plan_generation", "semantic_evaluation"})
+# credential_test: an admin's model key test (ADR-0082).
+PLATFORM_PURPOSES = frozenset(
+    {"prompt_analysis", "plan_generation", "semantic_evaluation", "credential_test"}
+)
 
 
 def _is_platform() -> ColumnElement[bool]:

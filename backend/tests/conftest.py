@@ -61,6 +61,10 @@ class _IsolatedSettings(Settings):
         return (init_settings,)
 
 
+# A fixed test master key for workspace model keys (ADR-0082): 32 bytes, URL-safe base64.
+TEST_MODEL_KEYS_MASTER = "dGVzdC1tYXN0ZXIta2V5LWZvci1hZ2VudGZsb3ctMDE="
+
+
 def make_settings(**overrides: Any) -> Settings:
     """Isolated settings: ignores .env and the environment, and points at ports where nothing
     listens."""
