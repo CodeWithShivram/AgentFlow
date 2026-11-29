@@ -317,6 +317,11 @@ export function createEndpoints(client: ApiClient) {
         client.delete<ProjectPreview | null>(
           `${wf(workspaceId, workflowId)}/preview`,
         ),
+      /** Why active projects need a person, or have stalled: {project id: codes} (ADR-0081). */
+      attention: (workspaceId: Uuid) =>
+        client.get<Record<Uuid, string[]>>(
+          `/workspaces/${enc(workspaceId)}/workflows/attention`,
+        ),
       /** Server-side "Build it for me" (ADR-0077): start and stop. */
       startAutopilot: (workspaceId: Uuid, workflowId: Uuid) =>
         client.post<Workflow>(`${wf(workspaceId, workflowId)}/autopilot`),

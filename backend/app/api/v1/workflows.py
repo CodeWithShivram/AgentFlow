@@ -57,6 +57,7 @@ from app.schemas.workflows import (
     WorkflowTransitionRequest,
 )
 from app.schemas.workspaces import Page
+from app.services import attention as attention_service
 from app.services import autopilot as autopilot_service
 from app.services import background_jobs
 from app.services import costs as cost_service
@@ -208,6 +209,13 @@ async def list_workflows(
     )
     items = [service.workflow_response(w) for w in workflows]
     return Page(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/attention")
+async def project_attention(access: Viewer, session: DbSession) -> dict[str, list[str]]:
+    """Why active software projects need a person, or have stalled (ADR-0081): fixed codes per
+    project id; projects with nothing to report are left out."""
+    return await attention_service.workspace_summary(session, access)
 
 
 @router.get("/{workflow_id}")

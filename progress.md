@@ -2,8 +2,18 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.36 — Planned flows as the shared specification (Phase 9 complete since 9.8)
+- Last completed step: 9.37 — Joint fixes and project attention (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.37 — joint fixes and why a project needs a person (ADR-0081, 2026-11-29)
+- **Joint fixes:** when a failure names files of both the tests' owner and a code owner, one fix task owns both scopes. It is led by the UI owner, else a non-setup code owner. Unattributed failures keep one fix per owner.
+- **Attention:** `app/services/attention.py` turns stored state into fixed reasons, including STALLED (running, or planning with a job pending, with nothing in flight and no event for 15 min).
+  - Exposed by `GET …/workflows/attention` and the progress `attention` field.
+  - The project list shows badges; the project page lists each reason with where to act.
+- **Dropped: merging checks into one container.** Measured React runs take about 11 s for all four checks.
+- **Found:** the 6 idle projects from Nov 26–27. Four wait for a person (3 planning failed, 1 plan to confirm); two have a ready task with no agent. They are now labelled.
+- **Tests:** `test_fix_groups.py` (3), a joint-fix integration test, `test_attention.py` (unit 14, API 1), and frontend list/page tests.
+- **Checks:** backend gate **1464 passed, 2 skipped** (the machine was under heavy load: 68 min); frontend lint, 220 tests and build passed.
 
 ## Step 9.36 — planned flows as the shared specification (ADR-0080, 2026-11-29)
 - **Evidence:** the live tip calculator completed only after 10 integration runs and a resume.

@@ -43,6 +43,7 @@ from app.models import (
     WorkflowTask,
 )
 from app.models.project_integration import GATE
+from app.services import attention as attention_service
 from app.services.authorization import WorkspaceAccess
 from app.services.workflows import get_workflow
 
@@ -94,6 +95,8 @@ class ProgressResponse(BaseModel):
     package: Milestone
     open_requests: int
     remaining: Estimate
+    # Why the project needs a person, or has stalled (fixed codes, ADR-0081).
+    attention: list[str] = []
 
 
 def _needs_person(task: WorkflowTask) -> bool:
@@ -211,7 +214,10 @@ async def project_progress(
             )
         )
     ).scalar_one()
+    attention = await attention_service.project_reasons(session, workflow)
     phase = _phase(workflow, counts, integration, package, open_requests)
+    if attention_service.STALLED in attention:
+        phase = "NEEDS_ATTENTION"
     samples = await _per_point_samples(session, workflow, completed)
     unfinished = [t for t in active if t.status != TaskStatus.COMPLETED]
     remaining = estimate_remaining(
@@ -235,6 +241,7 @@ async def project_progress(
         package=package,
         open_requests=open_requests,
         remaining=remaining,
+        attention=attention,
     )
 
 

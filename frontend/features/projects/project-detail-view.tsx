@@ -28,7 +28,7 @@ import {
   PREVIEW_STATUSES,
 } from "./live-preview";
 import { latestPreview, UiPreview } from "./ui-preview";
-import { PACKAGEABLE_STATUSES, projectName } from "./phase";
+import { attentionReasons, PACKAGEABLE_STATUSES, projectName } from "./phase";
 import { PhaseBadge, ProgressSummary } from "./project-progress";
 import { ProjectTasks } from "./project-tasks";
 import { DuplicateAction } from "./duplicate-action";
@@ -284,30 +284,48 @@ function NeedsAttention({
   controlsHref: string;
   progress: ProjectProgress;
 }) {
-  if (progress.phase !== "NEEDS_ATTENTION" && progress.open_requests === 0)
+  const reasons = attentionReasons(progress.attention);
+  if (
+    progress.phase !== "NEEDS_ATTENTION" &&
+    progress.open_requests === 0 &&
+    reasons.length === 0
+  )
     return null;
   const requests = progress.open_requests;
+  const places = new Set(reasons.map((r) => r.place));
   return (
     <Alert>
       <AlertTriangleIcon aria-hidden />
       <AlertTitle>Needs attention</AlertTitle>
       <AlertDescription>
-        <p>
-          {requests > 0
-            ? `${requests} open ${requests === 1 ? "request is" : "requests are"} waiting for a person.`
-            : "The project cannot continue on its own."}{" "}
-          Review it to keep the project moving.
-        </p>
+        {reasons.length ? (
+          <ul className="list-disc space-y-1 pl-5">
+            {reasons.map((reason) => (
+              <li key={reason.code}>{reason.text}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>
+            {requests > 0
+              ? `${requests} open ${requests === 1 ? "request is" : "requests are"} waiting for a person.`
+              : "The project cannot continue on its own."}{" "}
+            Review it to keep the project moving.
+          </p>
+        )}
         <p className="mt-1 flex flex-wrap gap-x-4">
-          <Link
-            className="underline"
-            href={workspacePath(workspaceId, "requests")}
-          >
-            Open requests
-          </Link>
-          <Link className="underline" href={controlsHref}>
-            Plan & controls
-          </Link>
+          {!reasons.length || places.has("requests") ? (
+            <Link
+              className="underline"
+              href={workspacePath(workspaceId, "requests")}
+            >
+              Open requests
+            </Link>
+          ) : null}
+          {!reasons.length || places.has("controls") ? (
+            <Link className="underline" href={controlsHref}>
+              Plan & controls
+            </Link>
+          ) : null}
         </p>
       </AlertDescription>
     </Alert>

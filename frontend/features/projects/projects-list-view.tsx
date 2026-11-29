@@ -15,6 +15,7 @@ import {
   ListSkeleton,
 } from "@/components/common/states";
 import { StatusBadge } from "@/components/common/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,7 +32,7 @@ import { humanize } from "@/lib/format";
 import { workspacePath } from "@/lib/navigation";
 import { useCan, useWorkspace } from "@/lib/workspace";
 
-import { projectName } from "./phase";
+import { attentionReasons, projectName } from "./phase";
 
 const PAGE_SIZE = 20;
 
@@ -65,6 +66,12 @@ export function ProjectsListView() {
     queryKey: ["workflows", workspace.id, "list", filters],
     queryFn: () => api.workflows.list(workspace.id, filters),
     placeholderData: keepPreviousData,
+  });
+  // Why active projects need a person, or have stalled (ADR-0081).
+  const attention = useQuery({
+    queryKey: ["workflows", workspace.id, "attention"],
+    queryFn: () => api.projects.attention(workspace.id),
+    refetchInterval: 60_000,
   });
 
   // Filters live in the URL, so they survive reloads and can be shared; a change starts at page 1.
@@ -198,7 +205,21 @@ export function ProjectsListView() {
                       </Link>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={w.status} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={w.status} />
+                        {attentionReasons(attention.data?.[w.id]).map(
+                          (reason) => (
+                            <Badge
+                              key={reason.code}
+                              variant="outline"
+                              title={reason.text}
+                              className="border-amber-500/60 text-amber-700 dark:text-amber-400"
+                            >
+                              {reason.label}
+                            </Badge>
+                          ),
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       <RelativeTime value={w.created_at} />

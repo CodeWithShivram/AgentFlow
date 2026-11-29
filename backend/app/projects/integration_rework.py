@@ -10,6 +10,10 @@ accepted and applied, its files replace that scope in the workspace and the gate
 Responsibility comes from the evidence: the owners of the tracked files the failing output names
 (for a fix task's scope, the newest task owning it). With no file named, every owner is asked.
 After `MAX_FIX_ROUNDS` rounds a failure blocks the project for people, as before.
+
+Joint fixes (ADR-0081): when the responsible owners include the task owning the tests and a task
+owning the code they test, one fix task owns both scopes (led by the UI owner when there is one),
+so the page and its tests are fixed together instead of by two agents who cannot see each other.
 """
 
 import uuid
@@ -26,6 +30,7 @@ from app.models import (
     WorkflowEventType,
     WorkflowTask,
 )
+from app.projects.profiles import PROFILES
 from app.projects.scope import in_scope
 from app.workflows import engine
 from app.workflows.state_machine import Actor
@@ -117,26 +122,82 @@ def responsible_tasks(
     return sorted(chosen, key=lambda t: t.created_at)
 
 
+def _is_test_owner(task: WorkflowTask, test_paths: tuple[str, ...]) -> bool:
+    """A task whose whole scope lies in the profile's test folders."""
+    return bool(task.file_scope) and all(
+        any(in_scope([folder], path) or path == folder for folder in test_paths)
+        for path in task.file_scope
+    )
+
+
+def fix_groups(
+    targets: list[WorkflowTask],
+    test_paths: tuple[str, ...],
+    shared_files: tuple[str, ...] = (),
+    *,
+    attributed: bool = True,
+) -> list[list[WorkflowTask]]:
+    """The responsible tasks grouped into fix tasks (pure). When the failing output named files
+    (`attributed`) of both the tests' owner and code owners, the test owners join one code owner,
+    which leads the group: the one with the UI skill, else one owning no shared files (setup),
+    else the first. Everything else gets a fix task of its own."""
+    tests = [t for t in targets if _is_test_owner(t, test_paths)]
+    code = [t for t in targets if not _is_test_owner(t, test_paths)]
+    if not attributed or not tests or not code:
+        return [[t] for t in targets]
+    lead = next(
+        (t for t in code if "ui_development" in t.required_skills),
+        next((t for t in code if not set(t.file_scope) & set(shared_files)), code[0]),
+    )
+    return [[lead, *tests] if t is lead else [t] for t in code]
+
+
+def _joint_criteria(group: list[WorkflowTask]) -> list[dict[str, Any]]:
+    """The group's criteria without the fix criterion; ids of later members are prefixed when
+    they collide, so each criterion keeps exactly one claim."""
+    criteria: list[dict[str, Any]] = []
+    seen: set[str] = {str(FIX_CRITERION["id"])}
+    for index, task in enumerate(group):
+        for criterion in task.acceptance_criteria:
+            if criterion.get("id") == FIX_CRITERION["id"]:
+                continue
+            item = dict(criterion)
+            if str(item.get("id")) in seen:
+                item["id"] = f"t{index + 1}-{item.get('id')}"
+            seen.add(str(item["id"]))
+            criteria.append(item)
+    return criteria
+
+
 def schedule_fixes(
     session: Session,
     workflow: Workflow,
     integration: ProjectIntegration,
     tracked: list[str],
 ) -> list[WorkflowTask]:
-    """Adds one fix task per responsible task and lets the scheduler dispatch them. The caller
-    holds the workflow lock; the workflow stays RUNNING."""
+    """Adds one fix task per group of responsible tasks (`fix_groups`) and lets the scheduler
+    dispatch them. The caller holds the workflow lock; the workflow stays RUNNING."""
     tasks = engine.list_tasks(session, workflow)
-    targets = responsible_tasks(tasks, failed_output(integration), tracked)
+    output = failed_output(integration)
+    targets = responsible_tasks(tasks, output, tracked)
+    profile = PROFILES.get(str((workflow.project_spec or {}).get("stack_profile")))
+    groups = fix_groups(
+        targets,
+        profile.test_paths if profile else (),
+        profile.shared_files if profile else (),
+        attributed=any(path in output for path in tracked),
+    )
     created: list[WorkflowTask] = []
-    for target in targets:
-        criteria: list[dict[str, Any]] = [
-            c for c in target.acceptance_criteria if c.get("id") != FIX_CRITERION["id"]
-        ]
+    for group in groups:
+        target = group[0]
+        criteria = _joint_criteria(group)
+        scope = list(dict.fromkeys(path for task in group for path in task.file_scope))
+        title = _original_title(session, target) + (" and its tests" if len(group) > 1 else "")
         fix = WorkflowTask(
             id=uuid.uuid4(),
             workspace_id=workflow.workspace_id,
             workflow_id=workflow.id,
-            title=f"Fix integration: {_original_title(session, target)}"[:300],
+            title=f"Fix integration: {title}"[:300],
             description=_FIX_DESCRIPTION,
             required_skills=list(target.required_skills),
             input_references=[],
@@ -147,8 +208,8 @@ def schedule_fixes(
             required=True,
             status=TaskStatus.PENDING,
             revision=1,
-            file_scope=list(target.file_scope),
-            effort_points=target.effort_points,
+            file_scope=scope,
+            effort_points=max(task.effort_points or 1 for task in group),
             fixes_task_id=target.fixes_task_id or target.id,
             fixes_integration_id=integration.id,
             assigned_agent_id=target.assigned_agent_id,

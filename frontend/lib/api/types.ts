@@ -984,6 +984,8 @@ export interface ProjectProgress {
   integration: MilestoneState;
   package: MilestoneState;
   open_requests: number;
+  /** Why the project needs a person, or has stalled (fixed codes, ADR-0081). */
+  attention?: string[];
   remaining: {
     low_seconds: number | null;
     high_seconds: number | null;

@@ -235,3 +235,38 @@ def test_the_recovery_sweep_closes_a_lost_integration_run_and_asks_again(
     assert len(retry) == before + 1
     assert _integrate(worker_factory, workspaces, _FakeSandbox(), retry[-1]) == "passed"
     assert _workflow(admin_factory, graph.workflow_id).status == WorkflowStatus.COMPLETED
+
+
+def test_a_failure_in_code_and_its_tests_gets_one_joint_fix(
+    admin_factory: Factory,
+    worker_factory: Factory,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR-0081: when the output names files of the code's owner and the tests' owner, one fix
+    task owns both scopes, so the code and its tests are fixed together."""
+    workspaces = ProjectWorkspaces(tmp_path / "w")
+    monkeypatch.setattr(runner, "project_workspaces", lambda: workspaces)
+    graph = _built_and_applied(admin_factory, worker_factory, workspaces)
+    both = "FAILED tests/test_mock.py::test_it - assert in src/mock_module.py line 3"
+    event = _events(admin_factory, graph, outbox.PROJECT_INTEGRATE)[-1]
+    assert _integrate(worker_factory, workspaces, _FailingSandbox(both), event) == "fixes_requested"
+
+    tasks = _tasks(admin_factory, graph)
+    fixes = [t for t in tasks if t.fixes_task_id is not None]
+    code_task = next(t for t in tasks if t.file_scope == ["src/"] and t.fixes_task_id is None)
+    assert len(fixes) == 1
+    fix = fixes[0]
+    assert fix.fixes_task_id == code_task.id  # led by the code's owner
+    assert fix.file_scope == ["src/", "tests/"]
+    assert fix.title.endswith("and its tests")
+    assert fix.assigned_agent_version_id == code_task.assigned_agent_version_id
+    ids = [c["id"] for c in fix.acceptance_criteria]
+    assert len(ids) == len(set(ids)) and ids[-1] == "integration"
+
+    with session_scope(admin_factory) as s:
+        workflow = s.get(Workflow, graph.workflow_id)
+        task = s.get(WorkflowTask, fix.id)
+        assert workflow is not None and task is not None
+        _, current, _ = fix_context(s, workflow, task, workspaces)
+    assert {f["path"] for f in current} == {"src/mock_module.py", "tests/test_mock.py"}

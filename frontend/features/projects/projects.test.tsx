@@ -484,6 +484,24 @@ describe("ProjectsListView", () => {
       await screen.findByRole("link", { name: "Todo API" }),
     ).toHaveAttribute("href", "/w/ws-1/projects/wf-1");
   });
+
+  it("marks projects that need a person, or stalled, with the reason (ADR-0081)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        new URL(url).pathname.endsWith("/workflows/attention")
+          ? json(200, { "wf-1": ["STALLED", "UNKNOWN_CODE"] })
+          : json(200, { items: [WORKFLOW], total: 1, limit: 20, offset: 0 }),
+      ),
+    );
+    renderWith(<ProjectsListView />);
+    const badge = await screen.findByText("Stalled");
+    expect(badge).toHaveAttribute(
+      "title",
+      expect.stringContaining("Nothing has happened for over 15 minutes"),
+    );
+    expect(screen.queryByText("UNKNOWN_CODE")).toBeNull();
+  });
 });
 
 describe("ProjectDetailView", () => {
@@ -533,6 +551,20 @@ describe("ProjectDetailView", () => {
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
   }
+
+  it("says why the project needs attention and where to act (ADR-0081)", async () => {
+    stubApi({
+      ...PROGRESS,
+      phase: "NEEDS_ATTENTION",
+      attention: ["NO_AGENT"],
+    });
+    renderWith(<ProjectDetailView />, "ADMIN");
+    expect(
+      await screen.findByText(/A task has no agent that can do it/),
+    ).toBeInTheDocument();
+    // The reason is acted on in Plan & controls, so the requests link is not offered.
+    expect(screen.queryByRole("link", { name: "Open requests" })).toBeNull();
+  });
 
   it("shows phase, progress, tasks, integration output as plain text and a needs-attention callout", async () => {
     stubApi({ ...PROGRESS, phase: "NEEDS_ATTENTION", open_requests: 2 });
