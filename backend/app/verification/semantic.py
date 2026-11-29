@@ -42,6 +42,7 @@ from sqlalchemy.orm import Session
 from app.execution import outbox
 from app.execution.runner import MAX_ATTEMPTS_PER_TASK
 from app.llm.gateway import ModelCaller, ModelGatewayError
+from app.llm.keys import REVIEWING
 from app.llm.mock import register_default
 from app.llm.types import CallContext, ChatMessage, ModelRequest
 from app.models import (
@@ -224,7 +225,7 @@ def build_request(
                 ),
             )
         )
-    return ModelRequest(purpose=PURPOSE, messages=messages, temperature=0)
+    return ModelRequest(purpose=PURPOSE, messages=messages, profile=REVIEWING, temperature=0)
 
 
 def mock_evaluation(request: ModelRequest) -> str:

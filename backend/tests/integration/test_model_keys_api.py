@@ -149,3 +149,45 @@ def test_a_key_test_runs_in_the_worker_and_calls_record_the_key(
             )
         )
     assert used == [uuid.UUID(first["id"]), uuid.UUID(second["id"])]
+
+
+def test_keys_serve_their_job_first_then_all_jobs(
+    new_client: Any, admin_factory: Factory, worker_factory: Factory
+) -> None:
+    owner = new_client()
+    assert register(owner, new_email()).status_code == 201
+    base = _base(owner)
+
+    def add(label: str, job: str | None) -> str:
+        body = {
+            "provider": "gemini",
+            "label": label,
+            "model": "gemini/m",
+            "key": f"key-{label}-1234",
+        }
+        if job:
+            body["job"] = job
+        created = owner.post(base, json=body, headers=csrf(owner))
+        assert created.status_code == 201, created.text
+        return str(created.json()["id"])
+
+    everything = add("all", None)
+    planner = add("plan", "planning")
+    add("build", "building")
+    listing = owner.get(base).json()
+    assert [j["id"] for j in listing["jobs"]] == ["planning", "building", "fixing", "reviewing"]
+
+    store = key_store.DatabaseKeyStore(worker_factory, TEST_MODEL_KEYS_MASTER)
+    workspace_id = uuid.UUID(my_workspace(owner))
+    planning = store.chain(workspace_id, "planning")
+    assert [str(e.credential_id) for e in planning.entries] == [planner, everything]
+    assert [str(e.credential_id) for e in store.chain(workspace_id, "fixing").entries] == [
+        everything
+    ]
+
+    # Without an all-jobs key, a job no key covers uses the platform's key.
+    owner.patch(f"{base}/{everything}", json={"job": "reviewing"}, headers=csrf(owner))
+    assert store.chain(workspace_id, "fixing").configured is False
+    assert store.chain(workspace_id, "planning").configured is True
+    bad = owner.patch(f"{base}/{planner}", json={"job": "coding"}, headers=csrf(owner))
+    assert bad.status_code == 422

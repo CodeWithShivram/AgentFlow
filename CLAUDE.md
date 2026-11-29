@@ -279,6 +279,9 @@ Current state: `progress.md`. Step list and status: `IMPLEMENTATION_PLAN.md`.
   API only encrypts, workers decrypt per call; never return or log keys, only `key_hint`). A workspace with enabled keys
   uses only them, in order; `KeyFailureError` codes rest a key (`COOLDOWNS`) and fail over, errors that fail with any
   key do not. Every usage row records `credential_id` and the serving provider. Admin routes `/model-keys`.
+- Jobs and build quality (ADR-0083): requests carry a job as `profile` (planning, building, fixing, reviewing);
+  `MODEL_JOB_MODELS` (same provider as MODEL_NAME) and workspace keys' `job` pick the model; job keys first, then all-jobs
+  keys, else the platform key. `GET …/analytics/builds` reports first-time passes and fix rounds per stack from gate runs.
 - Workflow events are append-only.
 
 ## Security

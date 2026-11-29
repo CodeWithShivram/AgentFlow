@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.agents.catalog import CAPABILITIES
 from app.execution import outbox
 from app.llm.gateway import ModelGateway, ModelGatewayError
+from app.llm.keys import PLANNING
 from app.llm.mock import register_default
 from app.llm.types import CallContext, ChatMessage, ModelRequest
 from app.models import (
@@ -151,6 +152,7 @@ def build_request(workflow: Workflow) -> ModelRequest:
             ChatMessage(role="system", content=system),
             ChatMessage(role="user", content=user),
         ],
+        profile=PLANNING,
         temperature=0,
     )
 

@@ -33,6 +33,7 @@ from app.agents.contract import (
 from app.agents.instructions import COMMON_RULES, INSTRUCTIONS, Instruction
 from app.agents.outputs import DeveloperOutputs, QAOutputs, parse_outputs
 from app.llm.gateway import ModelOutputInvalidError
+from app.llm.keys import BUILDING, FIXING
 from app.llm.mock import register_default
 from app.llm.types import CallContext, ChatMessage, ModelRequest
 from app.schemas.agents import AgentConfiguration
@@ -183,10 +184,15 @@ def build_request(
         )
     budget = contract.token_budget
     max_tokens = configuration.model.max_output_tokens
+    # The job (ADR-0083): fix rounds are "fixing", other agent work "building", unless the
+    # agent's configuration names a profile of its own.
+    profile = configuration.model.profile
+    if profile == "default":
+        profile = FIXING if contract.integration_feedback else BUILDING
     return ModelRequest(
         purpose=instruction.purpose,
         messages=messages,
-        profile=configuration.model.profile,
+        profile=profile,
         temperature=configuration.model.temperature,
         max_output_tokens=min(max_tokens, budget) if budget is not None else max_tokens,
     )

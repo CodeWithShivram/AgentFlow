@@ -16,6 +16,7 @@ const KEY: ModelKey = {
   model: "anthropic/claude-sonnet-5-5",
   key_hint: "…1234",
   position: 0,
+  job: null,
   enabled: true,
   resting_until: new Date(Date.now() + 60_000).toISOString(),
   last_error_code: "KEY_QUOTA_EXHAUSTED",
@@ -31,6 +32,12 @@ const LIST: ModelKeys = {
     { id: "gemini", name: "Google Gemini" },
     { id: "anthropic", name: "Anthropic" },
     { id: "openai", name: "OpenAI" },
+  ],
+  jobs: [
+    { id: "planning", name: "Planning" },
+    { id: "building", name: "Building" },
+    { id: "fixing", name: "Fixing" },
+    { id: "reviewing", name: "Reviewing" },
   ],
   keys: [KEY],
 };
@@ -110,6 +117,7 @@ describe("ModelKeysCard (ADR-0082)", () => {
       label: "Gemini main",
       model: "gemini/gemini-3.5-flash-lite",
       key: "AIza-secret-9999",
+      job: null,
     });
     // The secret field is cleared once the key is stored.
     await waitFor(() =>

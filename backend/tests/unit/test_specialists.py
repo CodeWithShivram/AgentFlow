@@ -164,8 +164,9 @@ def test_each_runtime_calls_the_model_once_and_returns_a_valid_submission(
     assert record.context.execution_id == claim.execution_id
     assert record.context.task_id == claim.task_id
     (request,) = adapter.requests
+    # A "default" agent profile becomes the job: building (fix rounds: fixing; ADR-0083).
     assert (request.profile, request.temperature, request.max_output_tokens) == (
-        "default",
+        "building",
         0.3,
         4000,
     )
@@ -394,3 +395,25 @@ def test_web_tasks_are_told_the_planned_browser_flows() -> None:
     # ADR-0080: the flows are the shared specification, for the page and its tests alike.
     assert "shared specification of what the page shows" in prompt
     assert "Tests that check the page use the same inputs and expect the same texts" in prompt
+
+
+def test_agent_calls_name_their_job_building_or_fixing() -> None:
+    """ADR-0083: fix rounds (a contract with integration feedback) are "fixing"; an agent whose
+    configuration names its own profile keeps it."""
+    from app.agents.contract import IntegrationFeedback
+    from app.agents.instructions import INSTRUCTIONS
+    from app.agents.specialists import build_request
+
+    configuration = _configuration("builtin://writer/v1")
+    contract = _contract(configuration)
+    instruction = INSTRUCTIONS["builtin://writer/v1"]
+    agent = AgentConfiguration.model_validate(configuration)
+    assert build_request(instruction, contract, agent).profile == "building"
+    fixing = contract.model_copy(
+        update={"integration_feedback": [IntegrationFeedback(check="tests", output="1 failed")]}
+    )
+    assert build_request(instruction, fixing, agent).profile == "fixing"
+    own = AgentConfiguration.model_validate(
+        {**configuration, "model": {**configuration["model"], "profile": "reviewing"}}
+    )
+    assert build_request(instruction, contract, own).profile == "reviewing"

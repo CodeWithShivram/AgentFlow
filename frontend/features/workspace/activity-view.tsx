@@ -5,7 +5,11 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/common/page-header";
 import { RelativeTime } from "@/components/common/relative-time";
-import { EmptyState, ErrorState, ListSkeleton } from "@/components/common/states";
+import {
+  EmptyState,
+  ErrorState,
+  ListSkeleton,
+} from "@/components/common/states";
 import { api } from "@/lib/api";
 import type { Workflow, WorkflowEvent } from "@/lib/api/types";
 import { humanize } from "@/lib/format";
@@ -28,10 +32,14 @@ interface ActivityItem {
  * recently created workflows (first 500 events each). Older workflows are not included.
  */
 async function loadActivity(workspaceId: string): Promise<ActivityItem[]> {
-  const workflows = await api.workflows.list(workspaceId, { limit: RECENT_WORKFLOWS });
+  const workflows = await api.workflows.list(workspaceId, {
+    limit: RECENT_WORKFLOWS,
+  });
   const pages = await Promise.all(
     workflows.items.map(async (workflow) => {
-      const page = await api.workflows.events(workspaceId, workflow.id, { limit: EVENTS_PER_WORKFLOW });
+      const page = await api.workflows.events(workspaceId, workflow.id, {
+        limit: EVENTS_PER_WORKFLOW,
+      });
       return page.items.map((event) => ({ workflow, event }));
     }),
   );
@@ -58,16 +66,32 @@ export function ActivityView() {
       {activity.isPending ? (
         <ListSkeleton label="Loading activity" />
       ) : activity.isError ? (
-        <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />
+        <ErrorState
+          error={activity.error}
+          onRetry={() => void activity.refetch()}
+        />
       ) : activity.data.length === 0 ? (
-        <EmptyState title="No activity yet" description="Events appear here as workflows change." />
+        <EmptyState
+          title="No activity yet"
+          description="Events appear here as workflows change."
+        />
       ) : (
-        <ol className="divide-y rounded-lg border" aria-label="Recent activity, newest first">
+        <ol
+          className="divide-y rounded-lg border"
+          aria-label="Recent activity, newest first"
+        >
           {activity.data.map(({ workflow, event }) => (
-            <li key={event.id} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:gap-4">
+            <li
+              key={event.id}
+              className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:gap-4"
+            >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{humanize(event.event_type)}</p>
-                <p className="truncate text-sm text-muted-foreground">{describeEvent(event)}</p>
+                <p className="text-sm font-medium">
+                  {humanize(event.event_type)}
+                </p>
+                <p className="truncate text-sm text-muted-foreground">
+                  {describeEvent(event)}
+                </p>
                 <Link
                   href={workspacePath(workspace.id, `workflows/${workflow.id}`)}
                   className="line-clamp-1 text-xs underline-offset-4 hover:underline"

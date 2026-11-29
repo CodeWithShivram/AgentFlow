@@ -38,6 +38,7 @@ import type {
   ModelKeyChange,
   ModelKeyInput,
   ModelKeys,
+  BuildQualityReport,
   ProjectProgress,
   SessionInfo,
   Task,
@@ -417,6 +418,11 @@ export function createEndpoints(client: ApiClient) {
 
     /** Usage and cost analytics from stored usage records (ADR-0041). */
     analytics: {
+      /** First-time passes and fix rounds per stack (ADR-0083). */
+      builds: (workspaceId: Uuid, days: number) =>
+        client.get<BuildQualityReport>(`${ws(workspaceId)}/analytics/builds`, {
+          query: { days },
+        }),
       overview: (workspaceId: Uuid, range: { from: string; to: string }) =>
         client.get<AnalyticsOverview>(`${ws(workspaceId)}/analytics/overview`, {
           query: { ...range },

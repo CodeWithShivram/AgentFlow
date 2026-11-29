@@ -251,6 +251,7 @@ def test_software_plans_ask_for_sample_data_so_the_first_run_shows_content() -> 
 
     workflow = _workflow(_analysis([("A shop", "must")]), prompt="Build a book shop website.")
     workflow.kind = WorkflowKind.SOFTWARE_PROJECT
+    assert build_request(workflow).profile == "planning"  # the job (ADR-0083)
     system = build_request(workflow).messages[0].content
     assert "realistic\n  sample data" in system and "only while the store is empty" in system
     # ADR-0080: flows are the shared specification; computed values get one exact example.

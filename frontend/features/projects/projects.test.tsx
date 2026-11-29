@@ -432,7 +432,14 @@ describe("ProjectsListView", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderWith(<ProjectsListView />);
     expect(await screen.findByText("No matching projects")).toBeInTheDocument();
-    const url = new URL(String(fetchMock.mock.calls[0]![0]));
+    // The project list request (the page also loads its build-quality panel).
+    const url = new URL(
+      String(
+        fetchMock.mock.calls.find(([u]) =>
+          new URL(String(u)).pathname.endsWith("/workflows"),
+        )![0],
+      ),
+    );
     expect(url.searchParams.get("q")).toBe("shop");
     expect(url.searchParams.get("status")).toBe("COMPLETED");
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue(
@@ -467,9 +474,13 @@ describe("ProjectsListView", () => {
     expect(
       screen.getAllByRole("link", { name: "New project" }).at(-1),
     ).toHaveAttribute("href", "/w/ws-1/projects/new");
-    expect(String(fetchMock.mock.calls[0]![0])).toMatch(
-      /\/workspaces\/ws-1\/workflows\?.*kind=SOFTWARE_PROJECT/,
-    );
+    expect(
+      fetchMock.mock.calls.some(([u]) =>
+        /\/workspaces\/ws-1\/workflows\?.*kind=SOFTWARE_PROJECT/.test(
+          String(u),
+        ),
+      ),
+    ).toBe(true);
   });
 
   it("names projects after their spec and links to the project page", async () => {

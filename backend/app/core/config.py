@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     # model after a short backoff, then the optional fallback model (a LiteLLM model string).
     model_transient_retries: int = Field(default=1, ge=0, le=3)
     model_fallback_name: str | None = Field(default=None, min_length=1, max_length=200)
+    # Per-job models for the platform key (ADR-0083), as JSON, e.g.
+    # {"planning": "gemini/gemini-3.5-pro"}. Jobs: planning, building, fixing, reviewing; others
+    # use MODEL_NAME. They share MODEL_API_KEY, so they must be MODEL_NAME's provider.
+    model_job_models: dict[str, str] = Field(default_factory=dict)
     # Workspace model keys (ADR-0082): the master key that encrypts them at rest, 32 random bytes
     # as URL-safe base64 (`python -m app.llm.keys new-master-key` prints one). Without it,
     # workspaces cannot store keys and every call uses MODEL_API_KEY as before.
@@ -158,6 +162,20 @@ class Settings(BaseSettings):
             and self.model_api_base is None
         ):
             raise ValueError("MODEL_API_KEY is required for litellm unless MODEL_API_BASE is set")
+        unknown_jobs = set(self.model_job_models) - {"planning", "building", "fixing", "reviewing"}
+        if unknown_jobs:
+            raise ValueError(
+                f"MODEL_JOB_MODELS has unknown jobs: {', '.join(sorted(unknown_jobs))}"
+            )
+        provider = self.model_name.split("/", 1)[0] if "/" in self.model_name else None
+        for job, name in self.model_job_models.items():
+            if not name or len(name) > 200:
+                raise ValueError(f"MODEL_JOB_MODELS[{job}] must be a model name")
+            if provider is not None and not name.startswith(f"{provider}/"):
+                raise ValueError(
+                    f"MODEL_JOB_MODELS[{job}] must be a {provider}/ model: it uses MODEL_API_KEY "
+                    "(use workspace keys for other providers)"
+                )
         if self.model_keys_master_key is not None:
             try:
                 raw = base64.urlsafe_b64decode(self.model_keys_master_key.get_secret_value())

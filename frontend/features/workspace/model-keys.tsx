@@ -55,6 +55,9 @@ const MODEL_EXAMPLES: Record<string, string> = {
   openai: "openai/<model>",
 };
 
+/** "Used for": every job, or one job (ADR-0083). */
+const ALL_JOBS = "all";
+
 const keysKey = (workspaceId: string) =>
   ["workspaces", workspaceId, "model-keys"] as const;
 
@@ -223,6 +226,33 @@ function KeyManager({
                 >
                   <ArrowDownIcon />
                 </Button>
+                <Select
+                  value={key.job ?? ALL_JOBS}
+                  disabled={busy}
+                  onValueChange={(job) =>
+                    run(() =>
+                      api.modelKeys.update(workspace.id, key.id, {
+                        job: job === ALL_JOBS ? "" : job,
+                      }),
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    size="sm"
+                    aria-label={`${key.label} used for`}
+                    className="w-36"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_JOBS}>All jobs</SelectItem>
+                    {data.jobs.map((job) => (
+                      <SelectItem key={job.id} value={job.id}>
+                        {job.name} only
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Switch
                   aria-label={`${key.label} enabled`}
                   checked={key.enabled}
@@ -282,7 +312,7 @@ function KeyManager({
         </ol>
       )}
       {data.storage_available ? (
-        <AddKey providers={data.providers} onAdded={onAdded} />
+        <AddKey providers={data.providers} jobs={data.jobs} onAdded={onAdded} />
       ) : null}
       <ConfirmDialog
         open={deleting !== null}
@@ -335,11 +365,14 @@ function ReplaceKey({
 
 function AddKey({
   providers,
+  jobs,
   onAdded,
 }: {
   providers: { id: string; name: string }[];
+  jobs: { id: string; name: string }[];
   onAdded: () => void;
 }) {
+  const [job, setJob] = useState(ALL_JOBS);
   const workspace = useWorkspace();
   const errors = useActionErrors();
   const [provider, setProvider] = useState(providers[0]?.id ?? "gemini");
@@ -353,6 +386,7 @@ function AddKey({
         label: label.trim(),
         model: model.trim(),
         key: secret.trim(),
+        job: job === ALL_JOBS ? null : job,
       }),
     onSuccess: () => {
       setLabel("");
@@ -411,6 +445,25 @@ function AddKey({
           maxLength={200}
           onChange={(e) => setModel(e.target.value)}
         />
+      </FormField>
+      <FormField
+        id="key-job"
+        label="Used for"
+        hint="Keys for one job are tried first for it, then keys for all jobs. A job no key covers uses AgentFlow's own model."
+      >
+        <Select value={job} onValueChange={setJob}>
+          <SelectTrigger id="key-job">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_JOBS}>All jobs</SelectItem>
+            {jobs.map((option) => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.name} only
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </FormField>
       <FormField id="key-secret" label="API key">
         <Input

@@ -32,6 +32,7 @@ import { humanize } from "@/lib/format";
 import { workspacePath } from "@/lib/navigation";
 import { useCan, useWorkspace } from "@/lib/workspace";
 
+import { BuildQuality } from "./build-quality";
 import { attentionReasons, projectName } from "./phase";
 
 const PAGE_SIZE = 20;
@@ -113,6 +114,8 @@ export function ProjectsListView() {
         description="Describe software, approve the plan, watch it being built and download a ZIP."
         actions={newButton}
       />
+
+      <BuildQuality />
 
       <div className="flex flex-wrap items-end gap-3" role="search">
         <div className="min-w-56 flex-1">

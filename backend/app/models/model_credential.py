@@ -26,6 +26,10 @@ class ModelCredential(Base):
             "test_status IS NULL OR test_status IN ('PENDING', 'OK', 'FAILED')",
             name="test_status_known",
         ),
+        CheckConstraint(
+            "job IS NULL OR job IN ('planning', 'building', 'fixing', 'reviewing')",
+            name="job_known",
+        ),
         Index("ix_model_credentials_workspace_position", "workspace_id", "position"),
     )
 
@@ -38,6 +42,8 @@ class ModelCredential(Base):
     encrypted_key: Mapped[str | None] = mapped_column(Text)
     key_hint: Mapped[str] = mapped_column(String(8))
     position: Mapped[int]
+    # The job this key serves (ADR-0083); NULL = every job.
+    job: Mapped[str | None] = mapped_column(String(16))
     enabled: Mapped[bool] = mapped_column(default=True, server_default="true")
     cooldown_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error_code: Mapped[str | None] = mapped_column(String(64))

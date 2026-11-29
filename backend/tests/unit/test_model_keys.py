@@ -131,8 +131,10 @@ class FakeStore:
         self._chain = chain
         self.rests: list[tuple[uuid.UUID, str]] = []
         self.uses: list[uuid.UUID] = []
+        self.jobs: list[str] = []
 
-    def chain(self, workspace_id: uuid.UUID) -> KeyChain:
+    def chain(self, workspace_id: uuid.UUID, job: str) -> KeyChain:
+        self.jobs.append(job)
         return self._chain
 
     def rest(self, credential_id: uuid.UUID, code: str, until: datetime) -> None:
@@ -254,3 +256,40 @@ def test_the_platform_key_still_retries_a_rate_limit_but_not_a_rejected_key() ->
     with pytest.raises(ModelCallFailedError):
         gateway.complete(CallContext(workspace_id=WS), REQUEST)
     assert len(adapter.calls) == 3
+
+
+# --- per-job models (ADR-0083) ----------------------------------------------------------------
+
+
+def test_the_platform_key_uses_the_jobs_model_else_model_name() -> None:
+    settings = make_settings(
+        model_name="gemini/gemini-3.5-flash-lite",
+        model_job_models={"planning": "gemini/gemini-3.5-pro"},
+    )
+    gateway = ModelGateway(settings, MockModelAdapter(), lambda _r: uuid.uuid4())
+    assert gateway.resolve_model("planning") == "gemini/gemini-3.5-pro"
+    assert gateway.resolve_model("building") == "gemini/gemini-3.5-flash-lite"
+    assert gateway.resolve_model("default") == "gemini/gemini-3.5-flash-lite"
+
+
+@pytest.mark.parametrize(
+    ("jobs", "message"),
+    [
+        ({"coding": "gemini/x"}, "unknown jobs"),
+        ({"planning": "anthropic/claude"}, "must be a gemini/ model"),
+    ],
+)
+def test_job_models_are_known_jobs_on_the_platform_keys_provider(
+    jobs: dict[str, str], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        make_settings(model_name="gemini/gemini-3.5-flash-lite", model_job_models=jobs)
+
+
+def test_calls_ask_the_store_for_their_job() -> None:
+    adapter = MockModelAdapter({"key_unit": "fine"})
+    store = FakeStore(KeyChain(configured=True, entries=[A]))
+    gateway, _ = _gateway(store, adapter)
+    planning = REQUEST.model_copy(update={"profile": "planning"})
+    gateway.complete(CallContext(workspace_id=WS), planning)
+    assert store.jobs == ["planning"]

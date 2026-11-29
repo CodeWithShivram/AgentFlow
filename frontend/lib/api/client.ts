@@ -57,7 +57,8 @@ export class ApiClient {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.readCookies =
-      options.readCookies ?? (() => (typeof document === "undefined" ? "" : document.cookie));
+      options.readCookies ??
+      (() => (typeof document === "undefined" ? "" : document.cookie));
   }
 
   /** Called when a refresh fails: the session is gone and the user must sign in again. */
@@ -84,7 +85,11 @@ export class ApiClient {
     return this.request<T>("DELETE", path, options);
   }
 
-  async request<T>(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<T> {
+  async request<T>(
+    method: HttpMethod,
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<T> {
     try {
       return await this.send<T>(method, path, options);
     } catch (error) {
@@ -101,9 +106,11 @@ export class ApiClient {
   /** Rotates the session. Concurrent callers share one request. Resolves to success. */
   refresh(): Promise<boolean> {
     if (!this.refreshInFlight) {
-      this.refreshInFlight = withCrossTabLock(() => this.doRefresh()).finally(() => {
-        this.refreshInFlight = null;
-      });
+      this.refreshInFlight = withCrossTabLock(() => this.doRefresh()).finally(
+        () => {
+          this.refreshInFlight = null;
+        },
+      );
     }
     return this.refreshInFlight;
   }
@@ -124,9 +131,17 @@ export class ApiClient {
     for (const listener of this.expiredListeners) listener();
   }
 
-  private async send<T>(method: HttpMethod, path: string, options: RequestOptions): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
-    if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  private async send<T>(
+    method: HttpMethod,
+    path: string,
+    options: RequestOptions,
+  ): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      ...options.headers,
+    };
+    if (options.body !== undefined)
+      headers["Content-Type"] = "application/json";
     if (UNSAFE.has(method)) {
       const csrf = readCsrfToken(this.readCookies());
       if (csrf) headers[CSRF_HEADER] = csrf;
@@ -137,20 +152,26 @@ export class ApiClient {
       response = await this.fetchImpl(this.url(path, options.query), {
         method,
         headers,
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body:
+          options.body === undefined ? undefined : JSON.stringify(options.body),
         credentials: "include",
         cache: "no-store",
         signal: options.signal,
       });
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      if (error instanceof DOMException && error.name === "AbortError")
+        throw error;
       throw new NetworkError();
     }
 
     if (response.status === 204) return undefined as T;
     const payload = await readJson(response);
     if (!response.ok) {
-      throw toApiError(response.status, payload, response.headers.get("Retry-After"));
+      throw toApiError(
+        response.status,
+        payload,
+        response.headers.get("Retry-After"),
+      );
     }
     return payload as T;
   }
@@ -165,7 +186,8 @@ export class ApiClient {
     if (!query) return url;
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+      if (value !== undefined && value !== null && value !== "")
+        params.set(key, String(value));
     }
     const search = params.toString();
     return search ? `${url}?${search}` : url;
@@ -180,7 +202,11 @@ async function withCrossTabLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 function isAuthenticationRequired(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401 && error.code === "AUTHENTICATION_REQUIRED";
+  return (
+    error instanceof ApiError &&
+    error.status === 401 &&
+    error.code === "AUTHENTICATION_REQUIRED"
+  );
 }
 
 async function readJson(response: Response): Promise<unknown> {

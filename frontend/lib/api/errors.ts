@@ -53,7 +53,9 @@ export class ApiError extends Error {
 /** The request never produced an HTTP response (offline, DNS, CORS, aborted). */
 export class NetworkError extends Error {
   constructor() {
-    super("The AgentFlow API could not be reached. Check your connection and try again.");
+    super(
+      "The AgentFlow API could not be reached. Check your connection and try again.",
+    );
     this.name = "NetworkError";
   }
 }
@@ -81,19 +83,25 @@ const FALLBACK_MESSAGES: Record<number, string> = {
 };
 
 /** Builds an ApiError from any error response, never exposing non-JSON bodies. */
-export function toApiError(status: number, payload: unknown, retryAfter: string | null): ApiError {
+export function toApiError(
+  status: number,
+  payload: unknown,
+  retryAfter: string | null,
+): ApiError {
   const envelope =
     typeof payload === "object" && payload !== null
       ? (payload as Record<string, unknown>).error
       : undefined;
-  const retryAfterSeconds = retryAfter !== null && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
+  const retryAfterSeconds =
+    retryAfter !== null && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null;
   if (isErrorBody(envelope)) {
     return new ApiError(
       status,
       {
         code: envelope.code,
         message: envelope.message,
-        request_id: typeof envelope.request_id === "string" ? envelope.request_id : null,
+        request_id:
+          typeof envelope.request_id === "string" ? envelope.request_id : null,
         details:
           typeof envelope.details === "object" && envelope.details !== null
             ? (envelope.details as Record<string, unknown>)
@@ -108,7 +116,9 @@ export function toApiError(status: number, payload: unknown, retryAfter: string 
       code: status >= 500 ? "SERVER_ERROR" : "HTTP_ERROR",
       message:
         FALLBACK_MESSAGES[status] ??
-        (status >= 500 ? "The server had a problem. Try again shortly." : "The request failed."),
+        (status >= 500
+          ? "The server had a problem. Try again shortly."
+          : "The request failed."),
       request_id: null,
       details: {},
     },
@@ -130,7 +140,8 @@ export function describeError(error: unknown): string {
         .slice(0, 3)
         .join(" ");
     }
-    if (error.status >= 500) return "The server had a problem. Try again shortly.";
+    if (error.status >= 500)
+      return "The server had a problem. Try again shortly.";
     return error.message;
   }
   if (error instanceof NetworkError) return error.message;

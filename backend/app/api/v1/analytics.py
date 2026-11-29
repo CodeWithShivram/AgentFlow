@@ -21,6 +21,7 @@ from app.schemas.analytics import (
 )
 from app.schemas.metrics import MetricsResponse
 from app.services import analytics as service
+from app.services import build_quality as build_quality_service
 from app.services import metrics as metrics_service
 from app.services.authorization import WorkspaceAccess
 
@@ -111,6 +112,17 @@ async def metrics(
     """Latency, retry and failure metrics (ADR-0043): each rate with its numerator and
     denominator, each distribution with its sample count; null when nothing was measured."""
     return await metrics_service.metrics(session, access, service.resolve_range(start, end))
+
+
+@router.get("/builds")
+async def build_quality(
+    access: Viewer,
+    session: DbSession,
+    days: Annotated[int, Query(ge=1, le=366)] = 30,
+) -> build_quality_service.BuildQualityResponse:
+    """How often software projects passed their checks the first time, and the fix rounds the
+    others needed, per stack (ADR-0083). Rates carry numerator and denominator."""
+    return await build_quality_service.build_quality(session, access, days)
 
 
 @router.get("/workflows/{workflow_id}")

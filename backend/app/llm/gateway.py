@@ -81,15 +81,16 @@ class KeyEntry:
 
 @dataclass(frozen=True)
 class KeyChain:
-    """A workspace's keys for a call: `configured` when it has any enabled key (then only its
-    keys are used, never the platform's); `entries` are those not resting, in order."""
+    """A workspace's keys for a call's job: `configured` when an enabled key covers the job
+    (then only its keys are used, never the platform's); `entries` are those not resting: keys
+    used for this job first, then keys for all jobs, each in the workspace's order (ADR-0083)."""
 
     configured: bool
     entries: list[KeyEntry]
 
 
 class KeyStore(Protocol):
-    def chain(self, workspace_id: uuid.UUID) -> KeyChain: ...
+    def chain(self, workspace_id: uuid.UUID, job: str) -> KeyChain: ...
 
     def rest(self, credential_id: uuid.UUID, code: str, until: datetime) -> None: ...
 
@@ -159,10 +160,10 @@ class ModelGateway:
         self._now = now
 
     def resolve_model(self, profile: str) -> str:
-        # One configured model until per-profile routing exists (Phase 3).
-        if profile != "default":
+        """The platform key's model for a job (ADR-0083): MODEL_JOB_MODELS, else MODEL_NAME."""
+        if profile != "default" and profile not in keys.JOBS:
             raise UnknownModelProfileError(f"unknown model profile {profile!r}")
-        return self._settings.model_name
+        return self._settings.model_job_models.get(profile) or self._settings.model_name
 
     def complete[T: BaseModel](
         self,
@@ -171,7 +172,9 @@ class ModelGateway:
         response_format: type[T] | None = None,
     ) -> ModelResponse[T]:
         if self._keys is not None:
-            chain = self._keys.chain(context.workspace_id)
+            if request.profile != "default" and request.profile not in keys.JOBS:
+                raise UnknownModelProfileError(f"unknown model profile {request.profile!r}")
+            chain = self._keys.chain(context.workspace_id, request.profile)
             if chain.configured:
                 return self._complete_with_keys(
                     context, request, response_format, chain, self._keys

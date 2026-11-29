@@ -75,6 +75,7 @@ def to_response(row: ModelCredential, now: datetime) -> ModelKeyResponse:
         model=row.model,
         key_hint=row.key_hint,
         position=row.position,
+        job=row.job,
         enabled=row.enabled,
         resting_until=resting,
         last_error_code=row.last_error_code,
@@ -127,6 +128,7 @@ async def list_keys(
     return ModelKeysResponse(
         storage_available=settings.model_keys_master_key is not None,
         providers=[ProviderOption(id=k, name=v) for k, v in keys.PROVIDERS.items()],
+        jobs=[ProviderOption(id=k, name=v) for k, v in keys.JOBS.items()],
         keys=[to_response(row, now) for row in await _rows(session, access)],
     )
 
@@ -147,6 +149,7 @@ async def create_key(
         model=body.model,
         key_hint=keys.hint(secret),
         position=max((r.position for r in existing), default=-1) + 1,
+        job=body.job,
         enabled=True,
         created_by_user_id=access.user_id,
     )
@@ -180,6 +183,8 @@ async def update_key(
         row.cooldown_until, row.last_error_code = None, None
     if body.enabled is not None:
         row.enabled = body.enabled
+    if body.job is not None:
+        row.job = body.job or None
     if body.key is not None:
         secret = body.key.get_secret_value()
         row.encrypted_key = keys.encrypt(

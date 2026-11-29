@@ -37,7 +37,7 @@ class DatabaseKeyStore:
         self._master_key = master_key
         self._now = now
 
-    def chain(self, workspace_id: uuid.UUID) -> KeyChain:
+    def chain(self, workspace_id: uuid.UUID, job: str) -> KeyChain:
         with session_scope(self._factory) as session:
             rows = list(
                 session.execute(
@@ -48,6 +48,7 @@ class DatabaseKeyStore:
                         ModelCredential.model,
                         ModelCredential.encrypted_key,
                         ModelCredential.cooldown_until,
+                        ModelCredential.job,
                     )
                     .where(
                         ModelCredential.workspace_id == workspace_id,
@@ -58,6 +59,8 @@ class DatabaseKeyStore:
                 )
             )
             session.rollback()
+        # Keys used for this job first, then keys for all jobs (ADR-0083); others never serve it.
+        rows = [r for r in rows if r.job == job] + [r for r in rows if r.job is None]
         now = self._now()
         entries: list[KeyEntry] = []
         for row in rows:

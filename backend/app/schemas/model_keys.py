@@ -13,6 +13,11 @@ Model = Field(min_length=3, max_length=200)
 Key = Field(min_length=8, max_length=500)
 
 
+def _check_job(job: str | None) -> None:
+    if job is not None and job not in keys.JOBS:
+        raise ValueError(f"job must be one of: {', '.join(keys.JOBS)}")
+
+
 def _check_key(value: SecretStr | None) -> None:
     if value is not None and any(c.isspace() for c in value.get_secret_value()):
         raise ValueError("the key must not contain spaces or line breaks")
@@ -25,9 +30,12 @@ class ModelKeyCreate(BaseModel):
     label: str = Label
     model: str = Model
     key: SecretStr = Key
+    # The job this key serves (ADR-0083); None = every job.
+    job: str | None = None
 
     @model_validator(mode="after")
     def _valid(self) -> Self:
+        _check_job(self.job)
         if self.provider not in keys.PROVIDERS:
             raise ValueError(f"provider must be one of: {', '.join(keys.PROVIDERS)}")
         if not keys.valid_model(self.provider, self.model):
@@ -45,10 +53,13 @@ class ModelKeyUpdate(BaseModel):
     model: str | None = Field(default=None, min_length=3, max_length=200)
     enabled: bool | None = None
     key: SecretStr | None = Field(default=None, min_length=8, max_length=500)
+    # "" = every job; a job name = only that job (ADR-0083).
+    job: str | None = None
 
     @model_validator(mode="after")
     def _valid(self) -> Self:
         _check_key(self.key)
+        _check_job(self.job or None)
         return self
 
 
@@ -65,6 +76,7 @@ class ModelKeyResponse(BaseModel):
     model: str
     key_hint: str
     position: int
+    job: str | None
     enabled: bool
     resting_until: datetime | None
     last_error_code: str | None
@@ -84,4 +96,5 @@ class ModelKeysResponse(BaseModel):
     # False when MODEL_KEYS_MASTER_KEY is not configured: keys cannot be added.
     storage_available: bool
     providers: list[ProviderOption]
+    jobs: list[ProviderOption]
     keys: list[ModelKeyResponse]

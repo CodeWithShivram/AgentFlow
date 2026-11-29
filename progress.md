@@ -2,8 +2,23 @@
 
 ## Current position
 - Phase: 9 — Software project generation (ADR-0046; Phases 2–7 and Steps 8.1–8.2 complete; Phase 1 released as `v0.1.0`)
-- Last completed step: 9.38 — Workspace model keys with failover (Phase 9 complete since 9.8)
+- Last completed step: 9.39 — Models per job and build quality (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
+
+## Step 9.39 — models per job and a build-quality panel (ADR-0083, 2026-11-29)
+- **Jobs:**
+  - Requests carry planning, building, fixing or reviewing as their profile: planning and analysis are `planning`, semantic checks `reviewing`, agents `building`, and `fixing` in fix rounds.
+  - Platform `MODEL_JOB_MODELS` picks the model (same provider as MODEL_NAME, validated).
+  - Workspace keys get a "Used for" job (migration 0045): job keys first, then all-jobs keys; a job no key covers uses the platform key.
+- **Build quality:**
+  - `GET …/analytics/builds` returns first-time passes, eventual passes and average fix rounds per stack, from decided gate runs, with rates carrying numerator and denominator.
+  - A card on the Projects page shows it.
+- **Tests:**
+  - Routing: unit tests for the platform model per job, settings validation, the store asked per job, plan requests as `planning`, and agent `building`/`fixing`/own profile.
+  - Integration test: job keys first, then all-jobs keys, then the platform fallback.
+  - Build quality: unit (rates, period, nulls) and API tests (re-checks and deleted projects ignored); frontend panel and model-keys tests.
+- **Updated tests:** agents now send `building` instead of `default`, and two list tests find their request by URL (the page also loads the panel).
+- **Checks:** backend gate **1496 passed, 2 skipped** (`-n 4`, 8.5 min); ruff, mypy and `alembic check` clean; frontend lint, typecheck, 226 tests and build passed.
 
 ## Step 9.38 — workspace model keys with ordered failover (ADR-0082, 2026-11-29)
 - **Storage:** `model_credentials` (migration 0044, RLS), keys AES-256-GCM under `MODEL_KEYS_MASTER_KEY`.

@@ -46,6 +46,19 @@ COOLDOWNS: dict[str, timedelta] = {
 }
 MAX_RATE_LIMIT_REST = timedelta(minutes=15)
 
+# The jobs a model call does (ADR-0083), carried as the request's profile. Each may have its own
+# model: in MODEL_JOB_MODELS for the platform key, or a workspace key "used for" it.
+PLANNING = "planning"
+BUILDING = "building"
+FIXING = "fixing"
+REVIEWING = "reviewing"
+JOBS: dict[str, str] = {
+    PLANNING: "Planning",
+    BUILDING: "Building",
+    FIXING: "Fixing",
+    REVIEWING: "Reviewing",
+}
+
 
 class KeyStorageUnavailableError(Exception):
     """MODEL_KEYS_MASTER_KEY is not configured."""

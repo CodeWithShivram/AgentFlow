@@ -23,10 +23,13 @@ export function AcceptInvitationView() {
   // It is read once (this view renders only in the browser, after sign-in) and then removed
   // from the address bar and history.
   const [token, setToken] = useState(() =>
-    typeof window === "undefined" ? "" : (new URLSearchParams(window.location.hash.slice(1)).get("token") ?? ""),
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.hash.slice(1)).get("token") ?? ""),
   );
   useEffect(() => {
-    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname);
+    if (window.location.hash)
+      window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   const accept = useMutation({
@@ -56,7 +59,9 @@ export function AcceptInvitationView() {
               if (value && !accept.isPending) accept.mutate(value);
             }}
           >
-            <FormError message={accept.isError ? describeError(accept.error) : null} />
+            <FormError
+              message={accept.isError ? describeError(accept.error) : null}
+            />
             <FormField id="invitation-token" label="Invitation code">
               <Input
                 id="invitation-token"
@@ -69,7 +74,11 @@ export function AcceptInvitationView() {
               />
             </FormField>
             <div>
-              <Button type="submit" disabled={!token.trim() || accept.isPending} aria-busy={accept.isPending}>
+              <Button
+                type="submit"
+                disabled={!token.trim() || accept.isPending}
+                aria-busy={accept.isPending}
+              >
                 {accept.isPending ? "Joining…" : "Join workspace"}
               </Button>
             </div>

@@ -1066,6 +1066,8 @@ export interface ModelKey {
   model: string;
   key_hint: string;
   position: number;
+  /** The job this key serves (ADR-0083); null = every job. */
+  job: string | null;
   enabled: boolean;
   resting_until: string | null;
   last_error_code: string | null;
@@ -1079,6 +1081,7 @@ export interface ModelKey {
 export interface ModelKeys {
   storage_available: boolean;
   providers: { id: string; name: string }[];
+  jobs: { id: string; name: string }[];
   keys: ModelKey[];
 }
 
@@ -1087,6 +1090,7 @@ export interface ModelKeyInput {
   label: string;
   model: string;
   key: string;
+  job?: string | null;
 }
 
 export interface ModelKeyChange {
@@ -1094,4 +1098,28 @@ export interface ModelKeyChange {
   model?: string;
   enabled?: boolean;
   key?: string;
+  /** "" = every job. */
+  job?: string;
+}
+
+/** A rate with what it counts; `value` is null when nothing was measured (never 0). */
+export interface BuildRate {
+  numerator: number;
+  denominator: number;
+  value: number | null;
+}
+
+/** Build quality of one stack, or of all (ADR-0083). */
+export interface StackQuality {
+  stack_profile: string;
+  projects: number;
+  passed_first_time: BuildRate;
+  passed_eventually: BuildRate;
+  average_fix_rounds: number | null;
+}
+
+export interface BuildQualityReport {
+  days: number;
+  overall: StackQuality;
+  stacks: StackQuality[];
 }
