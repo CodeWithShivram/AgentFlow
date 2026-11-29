@@ -16,6 +16,7 @@ integration rework can reach the task that owns them.
 import argparse
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -91,6 +92,41 @@ def empty_data(responses: list[object]) -> list[str]:
 
 DIALOG = "dialog[open], [role=dialog], [aria-modal=true]"
 
+# Visible texts near an expected text that did not appear: the innermost elements mentioning its
+# label (or their parent, when the label sits alone next to its value). They show rework what the
+# page says instead, e.g. "Tip Amount: $7.50" when a flow expected "Tip Amount: $15.00".
+SIMILAR_TEXT = r"""
+(label) => {
+  const want = label.toLowerCase();
+  const clean = (el) => (el.innerText || '').trim().replace(/\s+/g, ' ');
+  const found = [];
+  for (const el of document.querySelectorAll('body *')) {
+    let text = clean(el);
+    if (!text || text.length > 120 || !text.toLowerCase().includes(want)) continue;
+    if (!el.getClientRects().length) continue;
+    if (Array.from(el.children).some(c => clean(c).toLowerCase().includes(want))) continue;
+    if (text.length <= label.length + 2 && el.parentElement) {
+      const around = clean(el.parentElement);
+      if (around.length <= 120) text = around;
+    }
+    found.push(text);
+  }
+  return Array.from(new Set(found)).slice(0, 3);
+}
+"""
+
+
+def similar_text(page: object, target: str) -> str:
+    """`; the page shows 'A', 'B'` for an expected text that did not appear, or ''."""
+    label = re.split(r"[\d$€£¥]", target, maxsplit=1)[0].strip(" :")
+    if len(label) < 3:
+        return ""
+    try:
+        texts = page.evaluate(SIMILAR_TEXT, label)  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 (a hint never changes the result)
+        return ""
+    return "; the page shows " + ", ".join(f"'{t}'" for t in texts) if texts else ""
+
 
 def pick(page: object, matches: object) -> object:
     """The element a person would use: a visible match, inside an open dialog when there is one
@@ -154,7 +190,8 @@ def run_flow(browser: object, flow: dict, watch: object, number: int = 0) -> lis
                 missing = {
                     "click": f"nothing visible to click named '{target}' (button, link, checkbox, radio, tab or menu item)",
                     "fill": f"no field labelled '{target}'",
-                    "expect_text": f"the text '{target}' did not appear",
+                    "expect_text": f"the text '{target}' did not appear"
+                    + (similar_text(page, target) if action == "expect_text" else ""),
                 }
                 return [f"{where}: {missing.get(str(action), 'step failed')}"]
         return []

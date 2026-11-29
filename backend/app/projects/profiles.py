@@ -168,7 +168,8 @@ _REACT_STARTER_TSCONFIG = """{
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["vite/client"]
   },
   "include": ["src", "tests", "vite.config.ts"]
 }

@@ -5,6 +5,17 @@
 - Last completed step: 9.35 — React website stack profile (Phase 9 complete since 9.8)
 - Next step: 8.4 — Safe workflow replay (then 8.5–8.7), or the Phase 9 follow-ups below; needs the owner's go-ahead
 
+## Follow-up — clearer flow failures for React projects (2026-11-29)
+- **Live run:** the tip-calculator prompt blocked after 2 fix rounds.
+  - The planned flow expected whole-bill amounts (`Tip Amount: $15.00`); the app showed per-person amounts (`$7.50`).
+  - The check only said "did not appear", so the fixes never changed the numbers.
+  - Run 1 also hit TypeScript 7's side-effect import check on `./styles.css` (the project had no `vite-env.d.ts`).
+- **Fixes:**
+  - `ui_smoke.py` now adds what the page shows near a missing expected text ("; the page shows 'Tip Amount: $7.50'").
+  - The React starter `tsconfig.json` loads `vite/client` types, so CSS imports always type-check.
+  - Both images were rebuilt.
+- **Checks:** `test_react_profile.py` and `test_web_ui_checks.py` (15 passed, real Docker; 2 new tests); `quick.ps1 -Tests` (972 passed). On the real tip-calculator files, the message now names `'Tip Amount: $7.50'`.
+
 ## Steps 9.34 and 9.35 — live preview and React websites (ADR-0078, ADR-0079, 2026-11-29)
 - **One commit for both:** they share the preview runner, the project page and the profile set, so the changes could not be split cleanly.
 - **9.34 Live preview:**

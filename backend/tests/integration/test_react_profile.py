@@ -93,3 +93,36 @@ def test_a_react_preview_serves_the_built_site(tmp_path: Path) -> None:
         assert page.status == 200 and '<div id="root">' in body and "/assets/" in body
     finally:
         runner.stop(preview_id)
+
+
+def test_a_missing_text_names_what_the_page_shows_instead(tmp_path: Path) -> None:
+    """A flow expecting another value is told what the page shows, so rework sees the mismatch."""
+    flows = [
+        {
+            "name": "Count",
+            "steps": [
+                {"action": "click", "target": "Clicked 0 times"},
+                {"action": "expect_text", "target": "Clicked 5 times"},
+            ],
+        }
+    ]
+    name, command = REACT.checks[3]
+    assert name == "ui"
+    result = DockerSandbox().run(
+        REACT.image,
+        _project(tmp_path),
+        command,
+        inputs={".agentflow/ui-flows.json": json.dumps(flows).encode()},
+    )
+    assert not result.succeeded
+    assert "the text 'Clicked 5 times' did not appear; the page shows 'Clicked 1 times'" in (
+        result.output
+    )
+
+
+def test_css_imports_type_check_without_a_vite_env_file(tmp_path: Path) -> None:
+    project = _project(tmp_path)
+    (project / "src" / "vite-env.d.ts").unlink()
+    name, command = REACT.checks[0]
+    result = DockerSandbox().run(REACT.image, project, command)
+    assert result.succeeded, result.output
