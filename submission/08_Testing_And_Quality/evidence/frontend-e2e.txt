@@ -1,0 +1,24 @@
+
+Running 18 tests using 1 worker
+
+  ok  1 [desktop] › e2e\agents.spec.ts:13:1 › journey 4: create, publish, activate, edit and deactivate an agent (6.9s)
+  ok  2 [desktop] › e2e\agents.spec.ts:50:1 › journey 5: a member proposes an agent and the owner approves it (7.8s)
+  ok  3 [desktop] › e2e\auth.spec.ts:5:1 › journey 1: register creates an account and a personal workspace (1.6s)
+  ok  4 [desktop] › e2e\auth.spec.ts:30:1 › register shows API validation errors without losing the form (1.5s)
+  ok  5 [desktop] › e2e\auth.spec.ts:43:1 › journey 2: login, session restore on reload, and logout (3.0s)
+  ok  6 [desktop] › e2e\auth.spec.ts:72:1 › journey 10: an expired access token is refreshed silently; a dead session returns to sign in (2.1s)
+  ok  7 [desktop] › e2e\navigation.spec.ts:17:1 › journey 3: sidebar navigation, breadcrumbs and theme (3.3s)
+  ok  8 [desktop] › e2e\navigation.spec.ts:40:1 › journey 3 (mobile): navigation opens as a sheet and closes after choosing a page (8.7s)
+  ok  9 [desktop] › e2e\navigation.spec.ts:64:1 › an unknown workspace shows not found instead of data (5.9s)
+  ok 10 [desktop] › e2e\permissions.spec.ts:5:1 › journey 11a: a viewer can read but not change anything (5.9s)
+  ok 11 [desktop] › e2e\permissions.spec.ts:42:1 › journey 11b: a stale edit hits a revision conflict and reloads (3.4s)
+  ok 12 [desktop] › e2e\projects.spec.ts:9:1 › journey 15: describe software, approve the plan, download the verified project (1.2m)
+  ok 13 [desktop] › e2e\requests.spec.ts:5:1 › journey 13: answer the analysis's question from the workflow and find it on the Requests page (6.6s)
+  ok 14 [desktop] › e2e\requests.spec.ts:38:1 › journey 14: pause a running workflow with a reason, see why it is paused, and resume (11.1s)
+  ok 15 [desktop] › e2e\workflows.spec.ts:5:1 › journey 6: create a workflow with a budget limit and currency (5.4s)
+  ok 16 [desktop] › e2e\workflows.spec.ts:33:1 › journey 7: plan tasks with dependencies (20.8s)
+  ok 17 [desktop] › e2e\workflows.spec.ts:117:1 › journeys 8 and 9: approve, start, assign an agent and monitor execution (34.0s)
+  ok 18 [desktop] › e2e\workflows.spec.ts:209:1 › journey 12: pre-assigned tasks run by themselves, the dependent one after both are verified (52.3s)
+
+  18 passed (5.0m)
+exit 0

@@ -1,0 +1,20 @@
+flowchart LR
+    push([Push / pull request]) --> be
+    push --> fe
+    subgraph be["backend-ci.yml (ubuntu)"]
+        b1[Services: PostgreSQL, Redis] --> b2[uv sync]
+        b2 --> b3[Build sandbox images<br/>python, web, node, react]
+        b3 --> b4[ruff format --check<br/>ruff check]
+        b4 --> b5[mypy app tests alembic]
+        b5 --> b6[alembic upgrade + check]
+        b6 --> b7[pytest -n 4]
+    end
+    subgraph fe["frontend-ci.yml (ubuntu)"]
+        f1[npm ci] --> f2[eslint]
+        f2 --> f3[tsc typecheck]
+        f3 --> f4[vitest]
+        f4 --> f5[next build]
+    end
+    b7 --> ok([Status checks])
+    f5 --> ok
+    local([Local: scripts/quick.ps1,<br/>scripts/check.ps1]) -.-> ok

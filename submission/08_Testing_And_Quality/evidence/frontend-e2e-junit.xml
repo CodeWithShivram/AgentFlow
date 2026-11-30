@@ -1,0 +1,52 @@
+<testsuites id="" name="" tests="18" failures="0" skipped="0" errors="0" time="300.197132">
+<testsuite name="agents.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="2" failures="0" skipped="0" time="14.697" errors="0">
+<testcase name="journey 4: create, publish, activate, edit and deactivate an agent" classname="agents.spec.ts" time="6.874">
+</testcase>
+<testcase name="journey 5: a member proposes an agent and the owner approves it" classname="agents.spec.ts" time="7.823">
+</testcase>
+</testsuite>
+<testsuite name="auth.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="4" failures="0" skipped="0" time="8.15" errors="0">
+<testcase name="journey 1: register creates an account and a personal workspace" classname="auth.spec.ts" time="1.565">
+</testcase>
+<testcase name="register shows API validation errors without losing the form" classname="auth.spec.ts" time="1.495">
+</testcase>
+<testcase name="journey 2: login, session restore on reload, and logout" classname="auth.spec.ts" time="2.993">
+</testcase>
+<testcase name="journey 10: an expired access token is refreshed silently; a dead session returns to sign in" classname="auth.spec.ts" time="2.097">
+</testcase>
+</testsuite>
+<testsuite name="navigation.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="3" failures="0" skipped="0" time="17.843" errors="0">
+<testcase name="journey 3: sidebar navigation, breadcrumbs and theme" classname="navigation.spec.ts" time="3.307">
+</testcase>
+<testcase name="journey 3 (mobile): navigation opens as a sheet and closes after choosing a page" classname="navigation.spec.ts" time="8.672">
+</testcase>
+<testcase name="an unknown workspace shows not found instead of data" classname="navigation.spec.ts" time="5.864">
+</testcase>
+</testsuite>
+<testsuite name="permissions.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="2" failures="0" skipped="0" time="9.316" errors="0">
+<testcase name="journey 11a: a viewer can read but not change anything" classname="permissions.spec.ts" time="5.885">
+</testcase>
+<testcase name="journey 11b: a stale edit hits a revision conflict and reloads" classname="permissions.spec.ts" time="3.431">
+</testcase>
+</testsuite>
+<testsuite name="projects.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="1" failures="0" skipped="0" time="72.752" errors="0">
+<testcase name="journey 15: describe software, approve the plan, download the verified project" classname="projects.spec.ts" time="72.752">
+</testcase>
+</testsuite>
+<testsuite name="requests.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="2" failures="0" skipped="0" time="17.706" errors="0">
+<testcase name="journey 13: answer the analysis&apos;s question from the workflow and find it on the Requests page" classname="requests.spec.ts" time="6.577">
+</testcase>
+<testcase name="journey 14: pause a running workflow with a reason, see why it is paused, and resume" classname="requests.spec.ts" time="11.129">
+</testcase>
+</testsuite>
+<testsuite name="workflows.spec.ts" timestamp="2026-11-29T17:17:54.738Z" hostname="desktop" tests="4" failures="0" skipped="0" time="112.457" errors="0">
+<testcase name="journey 6: create a workflow with a budget limit and currency" classname="workflows.spec.ts" time="5.399">
+</testcase>
+<testcase name="journey 7: plan tasks with dependencies" classname="workflows.spec.ts" time="20.815">
+</testcase>
+<testcase name="journeys 8 and 9: approve, start, assign an agent and monitor execution" classname="workflows.spec.ts" time="33.968">
+</testcase>
+<testcase name="journey 12: pre-assigned tasks run by themselves, the dependent one after both are verified" classname="workflows.spec.ts" time="52.275">
+</testcase>
+</testsuite>
+</testsuites>

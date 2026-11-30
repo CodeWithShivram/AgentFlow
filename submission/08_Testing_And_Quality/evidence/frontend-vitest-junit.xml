@@ -1,0 +1,522 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="226" failures="0" errors="0" time="65.0015999">
+    <testsuite name="features/agents/permission-review.test.tsx" timestamp="2026-11-29T15:07:06.077Z" hostname="PG02KXV1" tests="2" failures="0" errors="0" skipped="0" time="0.8754547">
+        <testcase classname="features/agents/permission-review.test.tsx" name="PermissionReview &gt; lists each requested tool with its risk, usability and owner requirement" time="0.8309344">
+        </testcase>
+        <testcase classname="features/agents/permission-review.test.tsx" name="PermissionReview &gt; says when a proposal requests no tools" time="0.0374287">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/agents/proposals-view.test.tsx" timestamp="2026-11-29T15:07:06.134Z" hostname="PG02KXV1" tests="1" failures="0" errors="0" skipped="0" time="0.8529182">
+        <testcase classname="features/agents/proposals-view.test.tsx" name="ProposalsView &gt; keeps loading instead of showing the previous filter&apos;s empty page" time="0.8443079">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/analytics/analytics-view.test.tsx" timestamp="2026-11-29T15:07:06.136Z" hostname="PG02KXV1" tests="6" failures="0" errors="0" skipped="0" time="5.2304862">
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; shows the overview with actual, estimated and mock costs apart" time="1.8188141">
+        </testcase>
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; breaks usage down by workflow, agent and model, as plain text" time="0.9211607">
+        </testcase>
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; asks for the chosen range" time="0.2118044">
+        </testcase>
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; shows rates with their counts, percentiles with their samples, and unmeasured as such" time="0.6450684">
+        </testcase>
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; says when nothing was called in the range" time="0.2848262">
+        </testcase>
+        <testcase classname="features/analytics/analytics-view.test.tsx" name="AnalyticsView &gt; charts tokens per day in the viewer&apos;s time zone, with zero days and a table view" time="1.3426457">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/analytics/usage-series.test.ts" timestamp="2026-11-29T15:07:06.143Z" hostname="PG02KXV1" tests="7" failures="0" errors="0" skipped="0" time="0.1162818">
+        <testcase classname="features/analytics/usage-series.test.ts" name="days &gt; cuts an instant into its local day" time="0.0882448">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="days &gt; lists every calendar day, across month ends and DST changes" time="0.0091089">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="usageBuckets &gt; gives every day a bucket, with zero where nothing was recorded" time="0.0024443">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="usageBuckets &gt; groups past a month into weeks counted back from the last day, keeping every call" time="0.0059812">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="niceMax &gt; rounds up to 1, 2 or 5 times a power of ten" time="0.0015002">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="attemptSuccessRate &gt; counts succeeded attempts over finished ones that were not cancelled" time="0.0010574">
+        </testcase>
+        <testcase classname="features/analytics/usage-series.test.ts" name="attemptSuccessRate &gt; is not measured, never zero, when nothing finished" time="0.0008623">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/components.test.tsx" timestamp="2026-11-29T15:07:06.149Z" hostname="PG02KXV1" tests="14" failures="0" errors="0" skipped="0" time="5.1162158">
+        <testcase classname="features/components.test.tsx" name="LoginView &gt; validates before calling the API" time="1.534932">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="LoginView &gt; shows the API&apos;s message and keeps the typed password focused for correction" time="1.25421">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="LoginView &gt; signs in and goes to the requested page only if it is safe" time="0.8256942">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="LoginView &gt; explains an expired session" time="0.0414833">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="RegisterView &gt; enforces the API&apos;s password rules and matching confirmation" time="0.8174932">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="AuthProvider &gt; restores a session from cookies via /auth/me" time="0.0346742">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="AuthProvider &gt; is anonymous without a session and never calls refresh without a CSRF cookie" time="0.0294036">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="WorkflowActions permissions &gt; shows approval to admins only" time="0.0482619">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="WorkflowActions permissions &gt; hides approval from members" time="0.0361349">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="WorkflowActions permissions &gt; asks for confirmation before cancelling and sends the revision" time="0.330834">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="shared components &gt; labels statuses with text, not colour alone" time="0.0401057">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="shared components &gt; does not offer a retry for permission or not-found errors" time="0.1018975">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="agent configuration form &gt; keeps fields the form does not edit when saving a draft" time="0.0102584">
+        </testcase>
+        <testcase classname="features/components.test.tsx" name="agent configuration form &gt; rejects instruction text where a reference is expected" time="0.0025114">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/dashboard/usage-summary.test.tsx" timestamp="2026-11-29T15:07:06.160Z" hostname="PG02KXV1" tests="2" failures="0" errors="0" skipped="0" time="1.1456965">
+        <testcase classname="features/dashboard/usage-summary.test.tsx" name="UsageSummary &gt; summarises the last 30 days with costs by basis and the attempt success rate" time="1.036648">
+        </testcase>
+        <testcase classname="features/dashboard/usage-summary.test.tsx" name="UsageSummary &gt; says when nothing was called, and never shows an unmeasured rate as 0%" time="0.1047406">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/interventions/approvals-view.test.tsx" timestamp="2026-11-29T15:07:06.163Z" hostname="PG02KXV1" tests="2" failures="0" errors="0" skipped="0" time="0.7550033">
+        <testcase classname="features/interventions/approvals-view.test.tsx" name="ApprovalsView &gt; lists decisions with their audit for admins, as plain text" time="0.705125">
+        </testcase>
+        <testcase classname="features/interventions/approvals-view.test.tsx" name="ApprovalsView &gt; is for admins only" time="0.041832">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/interventions/request-list.test.tsx" timestamp="2026-11-29T15:07:06.167Z" hostname="PG02KXV1" tests="13" failures="0" errors="0" skipped="0" time="3.67514">
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; lets members answer a question and sends the trimmed answer" time="1.4810597">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; does not let viewers answer" time="0.0427334">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; shows an agent&apos;s request as plain text, with what each decision leads to" time="0.120145">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; lets admins approve" time="0.187112">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; lets admins reject and stop the task with a note for people" time="1.0169334">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; offers no stop choice when rejecting a plan" time="0.2339241">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; shows when an open request expires and how expired or stopped ones ended" time="0.1326349">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; leaves requests from agents with high-risk tools to owners" time="0.0346516">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; shows the audit record of a decision" time="0.0977223">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="RequestList &gt; shows how a closed request ended" time="0.1078922">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="NeedsInput &gt; lists the workflow&apos;s open requests and hides itself when there are none" time="0.0921922">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="NeedsInput &gt; stays on screen while a refresh loads, so the page below does not shift" time="0.1022109">
+        </testcase>
+        <testcase classname="features/interventions/request-list.test.tsx" name="NeedsInput &gt; renders nothing without open requests" time="0.0159386">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/build-for-me.test.tsx" timestamp="2026-11-29T15:07:06.177Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="2.0476799">
+        <testcase classname="features/projects/build-for-me.test.tsx" name="BuildForMe (server-side, ADR-0077) &gt; starts the autopilot on the server after confirmation" time="1.8659811">
+        </testcase>
+        <testcase classname="features/projects/build-for-me.test.tsx" name="BuildForMe (server-side, ADR-0077) &gt; shows that it is running, and stops it on request" time="0.1376602">
+        </testcase>
+        <testcase classname="features/projects/build-for-me.test.tsx" name="BuildForMe (server-side, ADR-0077) &gt; explains why it stopped" time="0.0364658">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/build-quality.test.tsx" timestamp="2026-11-29T15:07:06.181Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="1.1461536">
+        <testcase classname="features/projects/build-quality.test.tsx" name="BuildQuality (ADR-0083) &gt; never shows 0% for something not measured" time="0.0101053">
+        </testcase>
+        <testcase classname="features/projects/build-quality.test.tsx" name="BuildQuality (ADR-0083) &gt; summarises all projects and lists each stack" time="1.0779188">
+        </testcase>
+        <testcase classname="features/projects/build-quality.test.tsx" name="BuildQuality (ADR-0083) &gt; says when nothing has been measured yet" time="0.0508541">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/flow-editor.test.tsx" timestamp="2026-11-29T15:07:06.185Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="2.3473476">
+        <testcase classname="features/projects/flow-editor.test.tsx" name="cleanFlows &gt; drops empty steps and flows and keeps values only on fill steps" time="0.0090407">
+        </testcase>
+        <testcase classname="features/projects/flow-editor.test.tsx" name="EditablePlannedFlows &gt; lets a member fix a flow of a blocked project and saves it with the revision" time="2.309885">
+        </testcase>
+        <testcase classname="features/projects/flow-editor.test.tsx" name="EditablePlannedFlows &gt; is read-only while the build runs and for viewers" time="0.0223272">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/live-preview.test.tsx" timestamp="2026-11-29T15:07:06.189Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="1.160719">
+        <testcase classname="features/projects/live-preview.test.tsx" name="LivePreview (ADR-0078) &gt; starts a preview when none is running" time="0.7233427">
+        </testcase>
+        <testcase classname="features/projects/live-preview.test.tsx" name="LivePreview (ADR-0078) &gt; links to a running preview and stops it" time="0.3866498">
+        </testcase>
+        <testcase classname="features/projects/live-preview.test.tsx" name="LivePreview (ADR-0078) &gt; explains a failed preview and hides actions from viewers" time="0.045825">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/notify.test.tsx" timestamp="2026-11-29T15:07:06.192Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="0.9513712">
+        <testcase classname="features/projects/notify.test.tsx" name="useBuildNotification &gt; notifies once when a background project finishes, needs you or fails" time="0.0858646">
+        </testcase>
+        <testcase classname="features/projects/notify.test.tsx" name="useBuildNotification &gt; stays quiet while the page is visible, without permission, or on the first load" time="0.022095">
+        </testcase>
+        <testcase classname="features/projects/notify.test.tsx" name="NotifyButton &gt; asks for permission once, then says notifications are on" time="0.837119">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/project-extras.test.tsx" timestamp="2026-11-29T15:07:06.196Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="0.9320944">
+        <testcase classname="features/projects/project-extras.test.tsx" name="verifiedSummary &gt; says what a passed run verified, and nothing for other runs" time="0.0083031">
+        </testcase>
+        <testcase classname="features/projects/project-extras.test.tsx" name="PlannedFlows &gt; describes each step in words, as plain text" time="0.1541042">
+        </testcase>
+        <testcase classname="features/projects/project-extras.test.tsx" name="ProjectVersions &gt; links the previous version and lists newer versions built from this one" time="0.7622491">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/projects/projects.test.tsx" timestamp="2026-11-29T15:07:06.202Z" hostname="PG02KXV1" tests="28" failures="0" errors="0" skipped="0" time="7.1599934">
+        <testcase classname="features/projects/projects.test.tsx" name="phase and estimate rules &gt; labels every phase for people" time="0.0120711">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="phase and estimate rules &gt; always shows a range, rounding outwards, never a single number" time="0.0032692">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="phase and estimate rules &gt; gives the API&apos;s explanation instead of numbers without confidence" time="0.0018156">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="phase and estimate rules &gt; polls until finished, and after completion only while a package is being made" time="0.0017056">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="phase and estimate rules &gt; names a project after its spec, else its prompt" time="0.0043962">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProgressSummary &gt; shows an accessible estimate bar, its explanation and a ranged ETA with confidence" time="0.8353448">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProgressSummary &gt; explains a missing estimate instead of inventing one" time="0.038158">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProgressSummary &gt; shows phase badges with human labels" time="0.0202686">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="Deliverables &gt; tells verified and partial packages apart and links downloads to the artifacts API" time="0.5880388">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="Deliverables &gt; explains failed packages and offers no download" time="0.0419063">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="PackageChanges &gt; summarises and lists what a change project changed" time="0.2374214">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectCreateView &gt; requires a description before calling the API" time="0.6650921">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectCreateView &gt; starts from another project&apos;s prompt when duplicating" time="0.3338794">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectCreateView &gt; creates a SOFTWARE_PROJECT with an idempotency key and opens the project" time="0.6626349">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectCreateView &gt; is not offered to viewers" time="0.0162756">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectsListView &gt; filters by the search and status in the URL and updates them" time="0.6095823">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectsListView &gt; lists only software projects and invites creating the first one" time="0.1617599">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectsListView &gt; names projects after their spec and links to the project page" time="0.3255486">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectsListView &gt; marks projects that need a person, or stalled, with the reason (ADR-0081)" time="0.066218">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectDetailView &gt; says why the project needs attention and where to act (ADR-0081)" time="0.2419315">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectDetailView &gt; shows phase, progress, tasks, integration output as plain text and a needs-attention callout" time="0.5631836">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectDetailView &gt; hides the package action from members" time="0.07206">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="ProjectDetailView &gt; lets admins cancel and delete an active project, then returns to the list" time="0.3205894">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="change requests &gt; starts a change project from a completed project, with an idempotency key" time="0.7407309">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="change requests &gt; re-runs the checks of a completed project" time="0.2853061">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="change requests &gt; is offered only on completed projects and links a change to its base" time="0.2016598">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="UiPreview &gt; shows the newest screenshot from the artifacts API, and nothing without one" time="0.0273451">
+        </testcase>
+        <testcase classname="features/projects/projects.test.tsx" name="UiPreview &gt; shows the page after each user flow, captioned with the flow&apos;s name" time="0.0722998">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/assign-agent-dialog.test.tsx" timestamp="2026-11-29T15:07:06.224Z" hostname="PG02KXV1" tests="2" failures="0" errors="0" skipped="0" time="1.9476909">
+        <testcase classname="features/workflows/assign-agent-dialog.test.tsx" name="AssignAgentDialog suggestions &gt; ranks suitable agents with reasons and explains the excluded ones" time="1.3858902">
+        </testcase>
+        <testcase classname="features/workflows/assign-agent-dialog.test.tsx" name="AssignAgentDialog suggestions &gt; assigns the agent the member picks, not necessarily the suggestion" time="0.5537904">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/cost-summary.test.tsx" timestamp="2026-11-29T15:07:06.226Z" hostname="PG02KXV1" tests="6" failures="0" errors="0" skipped="0" time="0.9432872">
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="CostSummary &gt; shows actual, estimated and mock costs apart, with calls, tokens and reconciliation" time="0.6797162">
+        </testcase>
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="CostSummary &gt; says when stored costs no longer match their prices" time="0.1218224">
+        </testcase>
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="CostSummary &gt; says when nothing was called yet" time="0.0331267">
+        </testcase>
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="BudgetSpent &gt; compares counted spend with the budget" time="0.0374782">
+        </testcase>
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="BudgetSpent &gt; never converts currencies" time="0.0333174">
+        </testcase>
+        <testcase classname="features/workflows/cost-summary.test.tsx" name="BudgetSpent &gt; says when no budget is set" time="0.0309157">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/delete-workflow.test.tsx" timestamp="2026-11-29T15:07:06.235Z" hostname="PG02KXV1" tests="2" failures="0" errors="0" skipped="0" time="1.3789966">
+        <testcase classname="features/workflows/delete-workflow.test.tsx" name="DeleteWorkflowAction &gt; deletes a finished workflow after confirmation and returns to Workflows" time="1.2984818">
+        </testcase>
+        <testcase classname="features/workflows/delete-workflow.test.tsx" name="DeleteWorkflowAction &gt; offers Cancel &amp; delete while the workflow is still at work" time="0.0745729">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/dependency-graph.test.tsx" timestamp="2026-11-29T15:07:06.238Z" hostname="PG02KXV1" tests="4" failures="0" errors="0" skipped="0" time="3.0816934">
+        <testcase classname="features/workflows/dependency-graph.test.tsx" name="DependencyGraph &gt; draws every dependency as an arrow and keeps a text equivalent on each card" time="1.4200873">
+        </testcase>
+        <testcase classname="features/workflows/dependency-graph.test.tsx" name="DependencyGraph &gt; selecting a task highlights its whole chain and opens its details" time="1.0426147">
+        </testcase>
+        <testcase classname="features/workflows/dependency-graph.test.tsx" name="DependencyGraph &gt; shows the critical path of unfinished required tasks on request" time="0.401139">
+        </testcase>
+        <testcase classname="features/workflows/dependency-graph.test.tsx" name="DependencyGraph &gt; says so when everything required is finished, and when there are no tasks" time="0.2011903">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/event-timeline.test.tsx" timestamp="2026-11-29T15:07:06.242Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="1.4134425">
+        <testcase classname="features/workflows/event-timeline.test.tsx" name="describeEvent &gt; describes requests, decisions, pauses and requeued jobs" time="0.0085516">
+        </testcase>
+        <testcase classname="features/workflows/event-timeline.test.tsx" name="filterEvents &gt; filters by category and task, newest first" time="0.0051696">
+        </testcase>
+        <testcase classname="features/workflows/event-timeline.test.tsx" name="EventTimeline &gt; groups events by day, newest first" time="1.3927531">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/executions-panel.test.tsx" timestamp="2026-11-29T15:07:06.245Z" hostname="PG02KXV1" tests="8" failures="0" errors="0" skipped="0" time="2.3876975">
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel submissions &gt; shows the agent&apos;s unverified criterion claims, open questions and limitations as text" time="1.3723748">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel submissions &gt; shows nothing extra for attempts without a submission" time="0.0495543">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel developer and QA outputs &gt; lists proposed files and tests as plain text, marked as not applied or run" time="0.1536341">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel developer and QA outputs &gt; shows designed test cases with the criteria they cover" time="0.2323642">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel rework (Step 5.3) &gt; shows the corrective instructions a retried attempt was given" time="0.136218">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel verification (Step 5.1) &gt; shows a passed verification with its verifier version" time="0.0561378">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel verification (Step 5.1) &gt; explains each issue with the criterion, deliverable or schema location it concerns" time="0.1885286">
+        </testcase>
+        <testcase classname="features/workflows/executions-panel.test.tsx" name="ExecutionsPanel verification (Step 5.1) &gt; shows the semantic evaluator&apos;s findings per criterion as plain text (Step 5.2)" time="0.188185">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/failed-jobs.test.tsx" timestamp="2026-11-29T15:07:06.253Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="1.0118698">
+        <testcase classname="features/workflows/failed-jobs.test.tsx" name="FailedJobs &gt; shows failed jobs to everyone without letting members retry" time="0.5699886">
+        </testcase>
+        <testcase classname="features/workflows/failed-jobs.test.tsx" name="FailedJobs &gt; lets admins retry a job" time="0.4203666">
+        </testcase>
+        <testcase classname="features/workflows/failed-jobs.test.tsx" name="FailedJobs &gt; renders nothing when no job failed" time="0.0134281">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/graph.test.ts" timestamp="2026-11-29T15:07:06.257Z" hostname="PG02KXV1" tests="6" failures="0" errors="0" skipped="0" time="0.0509276">
+        <testcase classname="features/workflows/graph.test.ts" name="upstream and downstream &gt; follow dependencies transitively" time="0.0075761">
+        </testcase>
+        <testcase classname="features/workflows/graph.test.ts" name="criticalPath &gt; is the longest chain of unfinished required tasks" time="0.030769">
+        </testcase>
+        <testcase classname="features/workflows/graph.test.ts" name="criticalPath &gt; leaves out finished, optional and removed tasks" time="0.0022599">
+        </testcase>
+        <testcase classname="features/workflows/graph.test.ts" name="criticalPath &gt; stays finite on a cycle the API would have refused" time="0.0013207">
+        </testcase>
+        <testcase classname="features/workflows/graph.test.ts" name="layoutGraph &gt; places tasks in stages and draws one edge per dependency" time="0.0028775">
+        </testcase>
+        <testcase classname="features/workflows/graph.test.ts" name="layoutGraph &gt; orders a stage by the rows of its dependencies to keep edges short" time="0.0011376">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/next-step-banner.test.tsx" timestamp="2026-11-29T15:07:06.262Z" hostname="PG02KXV1" tests="4" failures="0" errors="0" skipped="0" time="0.7988921">
+        <testcase classname="features/workflows/next-step-banner.test.tsx" name="NextStepBanner &gt; says what happens next and who acts" time="0.7434486">
+        </testcase>
+        <testcase classname="features/workflows/next-step-banner.test.tsx" name="NextStepBanner &gt; names the platform when work waits for verification" time="0.0373363">
+        </testcase>
+        <testcase classname="features/workflows/next-step-banner.test.tsx" name="NextStepBanner &gt; stays hidden before the first assessment and once the workflow is finished" time="0.0094065">
+        </testcase>
+        <testcase classname="features/workflows/next-step-banner.test.tsx" name="assessmentIsStale &gt; is stale until the assessment is newer than the latest event" time="0.0025336">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/pause-banner.test.tsx" timestamp="2026-11-29T15:07:06.267Z" hostname="PG02KXV1" tests="5" failures="0" errors="0" skipped="0" time="1.8349824">
+        <testcase classname="features/workflows/pause-banner.test.tsx" name="PauseBanner &gt; says who paused and shows their note as plain text" time="0.765718">
+        </testcase>
+        <testcase classname="features/workflows/pause-banner.test.tsx" name="PauseBanner &gt; recognises the viewer&apos;s own pause" time="0.0591301">
+        </testcase>
+        <testcase classname="features/workflows/pause-banner.test.tsx" name="PauseBanner &gt; explains the platform&apos;s pauses, without a person&apos;s note" time="0.1425184">
+        </testcase>
+        <testcase classname="features/workflows/pause-banner.test.tsx" name="PauseBanner &gt; shows nothing unless the workflow is paused" time="0.0073729">
+        </testcase>
+        <testcase classname="features/workflows/pause-banner.test.tsx" name="Pausing &gt; asks for confirmation and sends the optional reason" time="0.8529561">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/plan-draft-preview.test.tsx" timestamp="2026-11-29T15:07:06.272Z" hostname="PG02KXV1" tests="10" failures="0" errors="0" skipped="0" time="5.3308592">
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="PlanDraftPreview &gt; shows the latest draft by stage with its tasks and dependencies" time="1.4868868">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="PlanDraftPreview &gt; reveals deliverables and acceptance criteria on demand" time="0.9018058">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="PlanDraftPreview &gt; lists warnings and errors with the affected task titles" time="0.2827648">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="PlanDraftPreview &gt; explains when no draft exists yet" time="0.0209198">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Confirming a draft &gt; requires acknowledging warnings and choosing what happens to existing tasks" time="1.2649514">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Confirming a draft &gt; is not offered to viewers or for drafts with errors" time="0.3819484">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Confirming a draft &gt; marks the confirmed version" time="0.1844847">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Replanning (Step 5.4) &gt; shows what a replan keeps and what each new task builds on" time="0.196284">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Replanning (Step 5.4) &gt; confirms a replan without asking to replace or add tasks" time="0.3895838">
+        </testcase>
+        <testcase classname="features/workflows/plan-draft-preview.test.tsx" name="Replanning (Step 5.4) &gt; lets members request a replan but only admins confirm one when approval is required" time="0.2124965">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/requirements-panel.test.tsx" timestamp="2026-11-29T15:07:06.279Z" hostname="PG02KXV1" tests="8" failures="0" errors="0" skipped="0" time="1.7676337">
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="RequirementsPanel &gt; shows the analysis as text, with priorities and open questions" time="0.8812635">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="RequirementsPanel &gt; never renders model output as HTML" time="0.0673605">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="RequirementsPanel &gt; announces a pending analysis" time="0.041077">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="RequirementsPanel &gt; lets members retry a failed analysis" time="0.3399267">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="RequirementsPanel &gt; offers no retry to viewers" time="0.0135685">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="PlanDraftStatus &gt; announces a pending draft" time="0.1021116">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="PlanDraftStatus &gt; summarises the latest draft and offers regeneration to members" time="0.2706798">
+        </testcase>
+        <testcase classname="features/workflows/requirements-panel.test.tsx" name="PlanDraftStatus &gt; explains a failed draft and hides regeneration from viewers" time="0.0437053">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/workflow-report.test.tsx" timestamp="2026-11-29T15:07:06.288Z" hostname="PG02KXV1" tests="4" failures="0" errors="0" skipped="0" time="3.5421053">
+        <testcase classname="features/workflows/workflow-report.test.tsx" name="ReportBody &gt; tells the workflow&apos;s story from its records, as plain text" time="1.3980918">
+        </testcase>
+        <testcase classname="features/workflows/workflow-report.test.tsx" name="ReportBody &gt; marks a report of a running workflow as in progress" time="0.2451449">
+        </testcase>
+        <testcase classname="features/workflows/workflow-report.test.tsx" name="ReportBody &gt; adds metrics, the analysed requirements, the dependency graph and the execution timeline" time="0.4389235">
+        </testcase>
+        <testcase classname="features/workflows/workflow-report.test.tsx" name="ReportBody &gt; says when the timeline has more events than one page" time="1.4493861">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workflows/workflows.test.ts" timestamp="2026-11-29T15:07:06.292Z" hostname="PG02KXV1" tests="20" failures="0" errors="0" skipped="0" time="0.0558391">
+        <testcase classname="features/workflows/workflows.test.ts" name="workflowActions &gt; offers approval only to admins" time="0.0092591">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflowActions &gt; follows the autonomy policy when leaving planning" time="0.0032521">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflowActions &gt; offers nothing to viewers or on terminal workflows" time="0.0008445">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflowActions &gt; requires admin to unblock" time="0.0012104">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="availableTaskActions &gt; allows plan edits only while planning" time="0.0020502">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="dependencyStages &gt; places tasks after everything they depend on" time="0.0018612">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="dependencyStages &gt; stays finite on a cycle" time="0.0015421">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="event polling &gt; fetches only events after the last one and follows pages" time="0.0055799">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="event polling &gt; backs off while nothing changes and after failures" time="0.0015886">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="event polling &gt; keeps polling after a workflow finishes until its reassessment arrives" time="0.0016568">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="event polling &gt; describes events as plain text" time="0.0013382">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; maps to the API&apos;s budget_limit naming (OD-5) and upper-cases the currency" time="0.0136934">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { prompt: &apos;   &apos; }" time="0.001657">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { budgetLimit: &apos;-1&apos; }" time="0.000544">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { budgetLimit: &apos;1.23456&apos; }" time="0.0003073">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { budgetLimit: &apos;1000001&apos; }" time="0.0003124">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { currency: &apos;EURO&apos; }" time="0.0003004">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { maxParallelTasks: &apos;0&apos; }" time="0.0003985">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; rejects { deadline: &apos;2000-01-01T00:00&apos; }" time="0.0008048">
+        </testcase>
+        <testcase classname="features/workflows/workflows.test.ts" name="workflow form &gt; turns acceptance criteria lines into slugs" time="0.0011701">
+        </testcase>
+    </testsuite>
+    <testsuite name="features/workspace/model-keys.test.tsx" timestamp="2026-11-29T15:07:06.310Z" hostname="PG02KXV1" tests="3" failures="0" errors="0" skipped="0" time="5.5621662">
+        <testcase classname="features/workspace/model-keys.test.tsx" name="ModelKeysCard (ADR-0082) &gt; lists keys by hint only, with why they rest and how their test went" time="1.5944679">
+        </testcase>
+        <testcase classname="features/workspace/model-keys.test.tsx" name="ModelKeysCard (ADR-0082) &gt; adds a key with its provider, label, model and secret" time="3.8922331">
+        </testcase>
+        <testcase classname="features/workspace/model-keys.test.tsx" name="ModelKeysCard (ADR-0082) &gt; explains missing key storage and keeps the page to admins" time="0.0661252">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/api/client.test.ts" timestamp="2026-11-29T15:07:06.314Z" hostname="PG02KXV1" tests="19" failures="0" errors="0" skipped="0" time="0.162558">
+        <testcase classname="lib/api/client.test.ts" name="readCsrfToken &gt; reads the development and the __Host- production cookie names" time="0.0081886">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="ApiClient requests &gt; sends cookies and the CSRF header on unsafe requests only" time="0.0175886">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="ApiClient requests &gt; encodes path segments and drops empty query values" time="0.0026504">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="ApiClient requests &gt; sends the Idempotency-Key when creating a workflow" time="0.0033752">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="ApiClient requests &gt; returns undefined for 204 responses" time="0.0037904">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; maps 403 responses to ApiError with the API code" time="0.0040235">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; maps 404 responses to ApiError with the API code" time="0.0022902">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; maps 409 responses to ApiError with the API code" time="0.0012531">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; maps 422 responses to ApiError with the API code" time="0.0012184">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; recognises revision conflicts" time="0.0020227">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; explains 422 field errors and 429 retry-after" time="0.0060252">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; never shows server error text and tolerates non-JSON bodies" time="0.0023679">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="error handling &gt; reports network failures without retrying writes" time="0.005739">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; refreshes once and replays the request after AUTHENTICATION_REQUIRED" time="0.0074225">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; serializes refresh: concurrent 401s share one refresh request" time="0.0758776">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; reports an expired session when the refresh fails, without replaying" time="0.0034992">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; does not try to refresh without a CSRF cookie (no session)" time="0.0032457">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; never refreshes for wrong credentials on login" time="0.002091">
+        </testcase>
+        <testcase classname="lib/api/client.test.ts" name="session refresh &gt; does not refresh on CSRF or permission failures" time="0.0018917">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/hooks/use-idempotency-key.test.ts" timestamp="2026-11-29T15:07:06.332Z" hostname="PG02KXV1" tests="1" failures="0" errors="0" skipped="0" time="0.0910979">
+        <testcase classname="lib/hooks/use-idempotency-key.test.ts" name="useIdempotencyKey &gt; reuses the key for the same request and issues a new one when the request changes" time="0.0849326">
+        </testcase>
+    </testsuite>
+    <testsuite name="lib/lib.test.ts" timestamp="2026-11-29T15:07:06.335Z" hostname="PG02KXV1" tests="25" failures="0" errors="0" skipped="0" time="0.1273049">
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /w/1/workflows -&gt; /w/1/workflows" time="0.0079507">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /w/1/workflows?status=RUNNING -&gt; /w/1/workflows?status=RUNNING" time="0.0009125">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; //evil.example -&gt; null" time="0.0006735">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /\evil.example -&gt; null" time="0.0006763">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; https://evil.example -&gt; null" time="0.000855">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; javascript:alert(1) -&gt; null" time="0.0008329">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /login?next=/x -&gt; null" time="0.0004984">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /register -&gt; null" time="0.0004207">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; /w/1
+/x -&gt; null" time="0.000599">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt;  -&gt; null" time="0.0005495">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; null -&gt; null" time="0.0004296">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; builds login links that keep only safe targets" time="0.0008049">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="safeNextPath &gt; chooses the first workspace when there is no target" time="0.0005776">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="format &gt; formats decimal strings with their currency" time="0.0810233">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="format &gt; humanizes enum values" time="0.0007784">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="format &gt; formats relative times" time="0.0175128">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; retries network failures and 5xx a bounded number of times" time="0.0012694">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 400" time="0.0005489">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 401" time="0.0003961">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 403" time="0.0002289">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 404" time="0.0003235">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 409" time="0.0002847">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 422" time="0.0002418">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="shouldRetryQuery &gt; never retries 429" time="0.0003339">
+        </testcase>
+        <testcase classname="lib/lib.test.ts" name="roleAtLeast &gt; orders roles like the backend" time="0.0007117">
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,41 @@
+flowchart LR
+    subgraph backend["backend/app"]
+        apiv1["api/v1<br/>routers"]
+        schemas["schemas<br/>Pydantic models"]
+        services["services<br/>workflows, tasks, projects,<br/>previews, model_keys, attention,<br/>analytics, build_quality"]
+        repos["repositories"]
+        models["models<br/>SQLAlchemy"]
+        wf["workflows<br/>engine, state_machine"]
+        planning["planning<br/>analysis, plan, schema, dag"]
+        agents["agents<br/>catalog, specialists, contract"]
+        execution["execution<br/>outbox, relay, runner, recovery"]
+        verification["verification<br/>deterministic, semantic, rework"]
+        projects["projects<br/>profiles, workspace, apply,<br/>integration, packaging, preview"]
+        sandbox["sandbox<br/>runner, preview"]
+        llm["llm<br/>gateway, litellm_adapter,<br/>keys, key_store, pricing"]
+        orch["orchestration<br/>LangGraph graph"]
+        worker["worker<br/>celery_app, tasks"]
+        core["core<br/>config, errors, logging"]
+        db["db<br/>sessions, roles"]
+    end
+    apiv1 --> schemas
+    apiv1 --> services
+    services --> repos --> models
+    services --> wf
+    services --> planning
+    wf --> execution
+    worker --> planning
+    worker --> execution
+    worker --> verification
+    worker --> projects
+    worker --> orch
+    execution --> agents
+    agents --> llm
+    planning --> llm
+    verification --> llm
+    projects --> sandbox
+    orch --> wf
+    services --> db
+    worker --> db
+    core -.-> apiv1
+    core -.-> worker

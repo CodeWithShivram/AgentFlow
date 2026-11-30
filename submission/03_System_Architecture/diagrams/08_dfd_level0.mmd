@@ -1,0 +1,8 @@
+flowchart LR
+    person["Person"]
+    provider["Model providers"]
+    proc(("0<br/>AgentFlow"))
+    person -- "prompt, answers, approvals,<br/>model keys" --> proc
+    proc -- "plans, progress, reports,<br/>verified ZIP, preview URL" --> person
+    proc -- "prompts inside delimiters,<br/>contracts (no platform IDs)" --> provider
+    provider -- "completions, usage" --> proc

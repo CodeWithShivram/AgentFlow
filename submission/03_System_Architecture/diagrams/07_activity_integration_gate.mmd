@@ -1,0 +1,15 @@
+flowchart TD
+    start([All required tasks COMPLETED]) --> req[Write project.integrate outbox row]
+    req --> claim{Claim: project RUNNING<br/>and no run in progress?}
+    claim -- no --> stale([Skip: stale or duplicate])
+    claim -- yes --> copy[Copy workspace at HEAD<br/>to a throwaway folder]
+    copy --> checks[Run the stack's checks in fresh<br/>sandbox containers: no network,<br/>read-only, non-root, limits]
+    checks --> result{All checks passed?}
+    result -- yes --> pass[Integration PASSED<br/>workflow COMPLETED]
+    pass --> pkg[Package VERIFIED ZIP:<br/>tracked files, secret scan,<br/>manifest, build report]
+    pkg --> done([Downloadable])
+    result -- "no (CHECKS_FAILED)" --> rounds{Fix rounds left?}
+    rounds -- yes --> fix[Fix tasks for the owners of the<br/>failing files: joint fix for code and<br/>its tests]
+    fix --> rerun([Fix applied: run the gate again])
+    rounds -- no --> blocked([BLOCKED: a person resumes,<br/>replans or packages PARTIAL])
+    checks -- "sandbox unavailable" --> notrun([NOT_RUN: never a pass])

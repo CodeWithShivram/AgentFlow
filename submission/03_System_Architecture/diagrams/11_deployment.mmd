@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph host["AgentFlow host (Windows 11 dev machine; Linux in CI)"]
+        subgraph procs["Processes started by scripts/dev.ps1"]
+            web["Next.js web<br/>:3000"]
+            apiP["uvicorn API<br/>:8010"]
+            worker["Celery worker<br/>(solo pool on Windows)"]
+            beat["Celery Beat"]
+        end
+        disk[("Local disk outside repo<br/>artifacts + project Git workspaces")]
+        subgraph dockerd["Docker Engine"]
+            pg[("postgres:18.6-alpine<br/>127.0.0.1:5432")]
+            rd[("redis:8.10.3-alpine<br/>127.0.0.1:6379")]
+            sbx["Sandbox containers<br/>--network none, read-only,<br/>non-root, limits"]
+            subgraph prev["Live preview"]
+                app["App container<br/>(internal network)"]
+                gw["Gateway (platform relay)<br/>127.0.0.1:random"]
+            end
+        end
+    end
+    browser["Browser on the same host"]
+    providers["Model providers (HTTPS)"]
+    browser --> web --> apiP
+    browser -- "preview URL" --> gw --> app
+    apiP --> pg
+    apiP --> rd
+    worker --> pg
+    worker --> rd
+    beat --> rd
+    worker --> sbx
+    worker --> prev
+    worker --> disk
+    worker --> providers

@@ -1,0 +1,15 @@
+flowchart TD
+    req([HTTP request]) --> origin{Unsafe method?}
+    origin -- yes --> csrf{Allowed Origin and<br/>X-CSRF-Token = CSRF cookie?}
+    csrf -- no --> e403([403 CSRF / Origin])
+    csrf -- yes --> auth
+    origin -- no --> auth{Access cookie valid?<br/>JWT, active key id,<br/>session not revoked}
+    auth -- no --> e401([401: client refreshes once<br/>via refresh cookie rotation])
+    auth -- yes --> ws{Workspace route?}
+    ws -- no --> handler
+    ws -- yes --> member{Member of the<br/>path's workspace?}
+    member -- no --> e404([404: existence not revealed])
+    member -- yes --> role{Role ≥ route minimum?<br/>VIEWER < MEMBER < ADMIN < OWNER}
+    role -- no --> e403b([403])
+    role -- yes --> rls[Transaction sets app.user_id;<br/>PostgreSQL RLS filters every query]
+    rls --> handler([Service handles the request])

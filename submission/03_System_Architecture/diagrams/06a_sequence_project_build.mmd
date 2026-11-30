@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor P as Person
+    participant UI as Web UI
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant W as Celery worker
+    participant M as Model gateway
+    participant S as Docker sandbox
+    P->>UI: Describe project, "Build it for me"
+    UI->>API: POST /workflows (SOFTWARE_PROJECT), POST /autopilot
+    API->>DB: workflow PENDING + autopilot on
+    loop autopilot tick (as the person)
+        API->>DB: PENDING→PLANNING (+ outbox workflow.analyze)
+    end
+    W->>DB: claim analyze / plan jobs
+    W->>M: analyse prompt, draft plan (job: planning)
+    W->>DB: plan draft READY
+    API->>DB: confirm plan, approve (admin), READY→RUNNING (+ task.dispatch)
+    W->>M: agent writes files (job: building)
+    W->>DB: submission, deterministic + semantic verification
+    W->>DB: project.apply: commit files to project Git workspace
+    W->>S: project.integrate: typecheck, tests, build, browser
+    alt checks pass
+        W->>DB: integration PASSED, workflow COMPLETED, project.package
+        W->>DB: VERIFIED ZIP stored as artifact
+    else checks fail (bounded rounds)
+        W->>DB: fix tasks for owners of failing files (job: fixing)
+    end
+    P->>UI: Download ZIP / Start live preview

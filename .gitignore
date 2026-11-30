@@ -38,3 +38,8 @@ celerybeat-schedule*
 
 # Local dev stack state (scripts/dev.ps1)
 .agentflow-dev/
+
+# Generated submission outputs (PDFs, deck, ZIPs): rebuilt with submission/tools/
+/dist/
+# Personal interview preparation (kept local)
+/submission/13_Portfolio_Assets/INTERVIEW_GUIDE.md

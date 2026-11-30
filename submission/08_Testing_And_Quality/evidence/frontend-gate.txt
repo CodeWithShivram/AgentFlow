@@ -1,0 +1,14 @@
+== eslint
+> agentflow-frontend@0.2.0 lint
+> eslint --max-warnings=0
+
+== typecheck
+Generating route types...
+✓ Types generated successfully
+== vitest
+ Test Files  33 passed (33)
+      Tests  226 passed (226)
+   Duration  78.21s (environment 45%, import 21%, tests 16%, setup 13%, transform 5%)
+== build
+✓ Compiled successfully in 6.4s
+Route (app)

@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    participant J as Worker job
+    participant G as Model gateway
+    participant K as Key store (DB)
+    participant A as Provider adapter (LiteLLM)
+    participant U as llm_usage
+    J->>G: complete(context, request job=planning)
+    G->>K: chain(workspace, "planning")
+    K-->>G: keys for planning, then all-jobs keys (decrypted, not resting)
+    G->>A: call with key A
+    A-->>G: KeyFailureError KEY_QUOTA_EXHAUSTED
+    G->>U: record failed attempt (key A, provider)
+    G->>K: rest key A for 1 h
+    G->>A: call with key B
+    A-->>G: response
+    G->>U: record success (key B, provider, tokens, cost)
+    G->>K: key B used (clear rest)
+    G-->>J: validated response

@@ -1,0 +1,90 @@
+classDiagram
+    class Workspace {
+        +UUID id
+        +str name
+    }
+    class WorkspaceMember {
+        +WorkspaceRole role
+    }
+    class User {
+        +str email
+        +str password_hash
+    }
+    class Workflow {
+        +WorkflowKind kind
+        +WorkflowStatus status
+        +int revision
+        +dict project_spec
+        +UUID autopilot_user_id
+        +datetime deleted_at
+    }
+    class WorkflowPlan {
+        +int version
+        +dict plan
+    }
+    class WorkflowTask {
+        +TaskStatus status
+        +list file_scope
+        +UUID assigned_agent_version_id
+        +UUID fixes_task_id
+    }
+    class AgentVersion {
+        +int version
+        +dict configuration
+    }
+    class AgentExecution {
+        +int attempt
+        +dict submission
+    }
+    class VerificationResult {
+        +str verifier
+        +Outcome outcome
+    }
+    class ProjectIntegration {
+        +str purpose
+        +IntegrationStatus status
+        +list checks
+    }
+    class ProjectPackage {
+        +PackageLabel label
+        +PackageStatus status
+    }
+    class ModelCredential {
+        +str provider
+        +str model
+        +str job
+        +str encrypted_key
+        +datetime cooldown_until
+    }
+    class LlmUsage {
+        +str purpose
+        +str provider
+        +str model
+        +UUID credential_id
+        +Decimal total_cost
+    }
+    class ModelGateway {
+        +complete(context, request, format)
+        +try_key(context, request, entry)
+        -_complete_with_keys(...)
+    }
+    class KeyStore {
+        <<interface>>
+        +chain(workspace_id, job) KeyChain
+        +rest(credential_id, code, until)
+        +used(credential_id)
+    }
+    Workspace "1" --> "*" WorkspaceMember
+    User "1" --> "*" WorkspaceMember
+    Workspace "1" --> "*" Workflow
+    Workflow "1" --> "*" WorkflowPlan
+    Workflow "1" --> "*" WorkflowTask
+    WorkflowTask "*" --> "1" AgentVersion : pins
+    WorkflowTask "1" --> "*" AgentExecution
+    AgentExecution "1" --> "*" VerificationResult
+    Workflow "1" --> "*" ProjectIntegration
+    Workflow "1" --> "*" ProjectPackage
+    Workspace "1" --> "*" ModelCredential
+    LlmUsage "*" --> "0..1" ModelCredential : served by
+    ModelGateway ..> KeyStore : uses
+    ModelGateway ..> LlmUsage : records

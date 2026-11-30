@@ -1,0 +1,32 @@
+flowchart LR
+    person["Person"]
+    provider["Model providers"]
+    p1(("1<br/>Authenticate<br/>and authorise"))
+    p2(("2<br/>Analyse and<br/>plan"))
+    p3(("3<br/>Execute tasks"))
+    p4(("4<br/>Verify"))
+    p5(("5<br/>Integrate<br/>and package"))
+    p6(("6<br/>Report usage<br/>and cost"))
+    d1[("D1 Users, workspaces")]
+    d2[("D2 Workflows, plans, tasks, events")]
+    d3[("D3 Executions, verification")]
+    d4[("D4 Project workspaces, artifacts")]
+    d5[("D5 Usage, prices")]
+    d6[("D6 Model keys (encrypted)")]
+    person --> p1 --> d1
+    person -- prompt --> p2
+    p2 <--> provider
+    p2 --> d2
+    d2 --> p3
+    p3 <--> provider
+    d6 --> p3
+    p3 --> d3
+    d3 --> p4
+    p4 <--> provider
+    p4 --> d2
+    d2 --> p5
+    p5 --> d4
+    d4 -- ZIP --> person
+    p3 --> d5
+    p2 --> d5
+    d5 --> p6 -- analytics --> person

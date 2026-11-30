@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as Web UI
+    participant API as FastAPI
+    participant RL as Redis rate limiter
+    participant DB as PostgreSQL
+    U->>UI: email + password
+    UI->>API: POST /auth/login (Origin checked)
+    API->>RL: limit by IP and account (fails closed)
+    API->>DB: user by email, verify Argon2id hash
+    API->>DB: session + hashed refresh token
+    API-->>UI: Set-Cookie access (HttpOnly), refresh (HttpOnly), CSRF (readable)
+    UI->>API: GET /workspaces (cookie)
+    API->>DB: SET app.user_id, RLS filters rows
+    API-->>UI: the user's workspaces
+    Note over UI,API: unsafe requests send X-CSRF-Token = CSRF cookie

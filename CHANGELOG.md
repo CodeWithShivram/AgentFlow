@@ -2,7 +2,28 @@
 
 All notable changes to AgentFlow. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] — 2026-11-26 — Phases 2–9: from prompt to a tested software project
+## [Unreleased] — since 0.2.0 (2026-11-26 → 2026-11-29)
+
+### Added
+- **Web UI projects:**
+  - a FastAPI + HTML profile with static checks and a headless-browser check ([ADR-0057](docs/ADR/0057-web-ui-projects.md));
+  - planned user flows ([ADR-0062](docs/ADR/0062-browser-flow-checks.md)) and flow screenshots ([ADR-0074](docs/ADR/0074-flow-screenshots.md)).
+- **Integration fix rounds:** bounded automatic fixes for failing checks ([ADR-0056](docs/ADR/0056-integration-rework.md)), joint fixes for code and its tests, and attention reasons including stall detection ([ADR-0081](docs/ADR/0081-joint-fixes-and-attention.md)).
+- **Completed projects:**
+  - deleting projects ([ADR-0058](docs/ADR/0058-deleting-workflows.md));
+  - change requests ([ADR-0059](docs/ADR/0059-change-projects.md)) with version change lists ([ADR-0069](docs/ADR/0069-version-changes.md));
+  - re-checks ([ADR-0068](docs/ADR/0068-integration-rechecks.md)).
+- **Generated code quality:** sample data ([ADR-0060](docs/ADR/0060-sample-data.md)), starter files ([ADR-0061](docs/ADR/0061-starter-files.md)), run guides ([ADR-0067](docs/ADR/0067-run-guide.md)).
+- **Build it for me**, server-side ([ADR-0077](docs/ADR/0077-server-side-autopilot.md)).
+- **Live preview** of generated web apps on an isolated network ([ADR-0078](docs/ADR/0078-live-preview.md)).
+- **React website stack** `node-24-react` ([ADR-0079](docs/ADR/0079-react-website-profile.md)).
+- **Workspace model keys:** encrypted, ordered failover, per-key tracking ([ADR-0082](docs/ADR/0082-workspace-model-keys.md)), models per job and a build-quality panel ([ADR-0083](docs/ADR/0083-per-job-models-and-build-quality.md)).
+- **Tooling:** model retry and fallback ([ADR-0066](docs/ADR/0066-model-retry-and-fallback.md)); the developer stack script ([ADR-0064](docs/ADR/0064-dev-stack-script.md)); parallel test runs ([ADR-0076](docs/ADR/0076-parallel-tests.md)).
+
+### Fixed
+- The fallback model reused the main model's key, and its calls were recorded under the main model's provider (ADR-0082).
+
+
 
 AgentFlow now turns one natural-language prompt into a planned, agent-built, sandbox-verified software project that members download as a ZIP. Phases 2–8.2 (planning, specialised agents, orchestration, verification, human intervention, observability and analytics) were completed after 0.1.0. Phase 9 adds software project generation.
 

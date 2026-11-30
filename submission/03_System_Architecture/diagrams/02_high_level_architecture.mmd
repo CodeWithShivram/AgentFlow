@@ -1,0 +1,35 @@
+flowchart TB
+    browser["Browser"]
+    subgraph fe["Frontend: Next.js 16 (port 3000)"]
+        ui["App Router pages<br/>TanStack Query, typed API client"]
+    end
+    subgraph api["API process: FastAPI (port 8010)"]
+        routes["Routes /api/v1<br/>auth, CSRF, role checks"]
+        services["Services<br/>business rules, transactions"]
+        engine["Workflow engine<br/>state machine + outbox writes"]
+        autopilot["Autopilot loop<br/>(Build it for me)"]
+    end
+    subgraph data["Data"]
+        pg[("PostgreSQL 18<br/>RLS, outbox, events")]
+        redis[("Redis 8<br/>broker, rate limits,<br/>heartbeats")]
+    end
+    subgraph workers["Worker + Beat: Celery"]
+        relay["Outbox relay"]
+        jobs["Jobs: analyse, plan, execute,<br/>verify, apply, integrate,<br/>package, preview, purge"]
+        gateway["Model gateway<br/>(keys, failover, usage)"]
+        sandbox["Docker sandbox runner"]
+    end
+    llm["Model providers"]
+    store[("Artifact storage<br/>+ project Git workspaces<br/>(local disk)")]
+    browser --> ui --> routes --> services --> engine
+    services --> pg
+    engine --> pg
+    autopilot --> services
+    routes --> redis
+    relay -- "claims outbox rows" --> pg
+    relay -- "publishes IDs" --> redis
+    redis -- "delivers tasks" --> jobs
+    jobs --> pg
+    jobs --> gateway --> llm
+    jobs --> sandbox
+    jobs --> store

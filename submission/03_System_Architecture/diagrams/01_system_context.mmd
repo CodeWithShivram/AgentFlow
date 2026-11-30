@@ -1,0 +1,14 @@
+flowchart LR
+    person["Workspace member<br/>(owner, admin, member, viewer)"]
+    admin["Operator<br/>(runs AgentFlow, holds .env)"]
+    subgraph af["AgentFlow (self-hosted)"]
+        system["AgentFlow platform<br/>Web UI + API + workers"]
+    end
+    llm["AI model providers<br/>Gemini, Anthropic, OpenAI<br/>(via LiteLLM)"]
+    docker["Docker Engine<br/>PostgreSQL, Redis,<br/>code sandbox, previews"]
+    gh["GitHub<br/>source + Actions CI"]
+    person -- "prompts, approvals, downloads<br/>(HTTPS, browser)" --> system
+    admin -- "configuration, scripts" --> system
+    system -- "model calls<br/>(HTTPS, API keys)" --> llm
+    system -- "containers, data" --> docker
+    gh -. "CI on push" .-> af

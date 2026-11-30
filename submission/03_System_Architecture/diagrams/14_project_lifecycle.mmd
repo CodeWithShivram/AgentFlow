@@ -1,0 +1,24 @@
+stateDiagram-v2
+    [*] --> PENDING: prompt submitted
+    PENDING --> PLANNING: start (person or autopilot)
+    PLANNING --> AWAITING_APPROVAL: plan confirmed
+    PLANNING --> READY: plan confirmed (no approval needed)
+    AWAITING_APPROVAL --> READY: admin approves
+    AWAITING_APPROVAL --> PLANNING: plan changes
+    READY --> PLANNING: plan changes
+    READY --> RUNNING: start build
+    RUNNING --> COMPLETED: integration gate PASSED
+    RUNNING --> BLOCKED: checks failing after fix rounds
+    RUNNING --> PAUSED: person, deadline or budget
+    PAUSED --> RUNNING: resume
+    BLOCKED --> RUNNING: resume, optionally after a replan
+    BLOCKED --> PAUSED
+    RUNNING --> FAILED: required task failed
+    COMPLETED --> [*]
+    FAILED --> [*]
+    CANCELLED --> [*]
+    note right of RUNNING
+        tasks dispatched, verified, applied;
+        failed checks add fix tasks
+        (any active state can be CANCELLED)
+    end note

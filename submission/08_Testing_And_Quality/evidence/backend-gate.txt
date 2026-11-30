@@ -1,0 +1,34 @@
+== ruff format
+320 files already formatted
+== ruff check
+All checks passed!
+== mypy
+Success: no issues found in 320 source files
+== alembic check
+No new upgrade operations detected.
+== pytest
+tests/unit/test_litellm_adapter.py::test_models_without_schema_support_get_no_response_format
+  <HOME>\project\AgentFlow\backend\.venv\Lib\site-packages\pydantic\_internal\_generate_schema.py:1574: UserWarning: Items 'message', 'prompt_eval_count', 'eval_count' on TypedDict class '_OllamaGenerateResponse' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+83.54s call     tests/integration/test_web_ui_checks.py::test_the_page_is_stored_as_a_ui_preview_and_packaged
+62.81s call     tests/integration/test_migrations.py::test_every_revision_upgrades_and_downgrades_one_step
+61.54s call     tests/integration/test_react_profile.py::test_the_starter_project_passes_every_check_with_a_screenshot
+57.71s call     tests/integration/test_integration_rework.py::test_fix_rounds_are_bounded_then_people_decide
+48.21s call     tests/integration/test_web_ui_checks.py::test_flows_use_the_element_a_person_would
+47.66s call     tests/integration/test_change_projects.py::test_a_change_starts_from_the_verified_code_and_plans_only_the_change
+47.05s call     tests/integration/test_web_ui_checks.py::test_a_good_web_project_passes_every_check_and_leaves_a_screenshot
+43.04s call     tests/integration/test_web_ui_checks.py::test_planned_flows_run_in_the_browser_and_name_the_failing_step
+35.58s call     tests/integration/test_project_integration.py::test_the_mock_project_passes_its_real_sandbox_checks
+33.60s call     tests/integration/test_web_ui_checks.py::test_a_project_made_of_the_starters_passes_every_check
+31.96s call     tests/integration/test_integration_rework.py::test_a_failing_gate_asks_the_owner_for_a_fix_and_then_completes
+30.15s call     tests/integration/test_integration_recheck.py::test_rechecks_need_a_completed_project_and_run_one_at_a_time
+29.72s teardown tests/unit/test_workflow_schemas.py::test_task_titles_are_trimmed
+28.73s call     tests/integration/test_react_profile.py::test_a_missing_text_names_what_the_page_shows_instead
+26.07s call     tests/integration/test_preview_sandbox.py::test_a_preview_serves_the_app_without_internet_or_host_access
+=========================== short test summary info ===========================
+SKIPPED [1] tests\unit\test_artifact_storage.py:116: creating symlinks needs a privilege this machine does not grant
+SKIPPED [1] tests\integration\test_sandbox.py:182: cannot create a symlink here
+1496 passed, 2 skipped, 22 warnings in 1087.74s (0:18:07)

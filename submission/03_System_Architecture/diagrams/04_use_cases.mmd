@@ -1,0 +1,31 @@
+flowchart LR
+    viewer(["Viewer"])
+    member(["Member"])
+    adminr(["Admin / Owner"])
+    platform(["Platform<br/>(workers)"])
+    subgraph uc["AgentFlow use cases"]
+        u1(("Sign up / sign in"))
+        u2(("View projects, progress,<br/>reports, analytics"))
+        u3(("Create a project<br/>from one prompt"))
+        u4(("Build it for me"))
+        u5(("Answer planner<br/>questions"))
+        u6(("Approve a plan"))
+        u7(("Download a verified ZIP"))
+        u8(("Live preview"))
+        u9(("Request a change"))
+        u10(("Manage members,<br/>agents, model keys"))
+        u11(("Plan, build, verify,<br/>check, package"))
+    end
+    viewer --> u1
+    viewer --> u2
+    viewer --> u7
+    member --> u3
+    member --> u4
+    member --> u5
+    member --> u8
+    member --> u9
+    adminr --> u6
+    adminr --> u10
+    platform --> u11
+    member -. "inherits" .-> viewer
+    adminr -. "inherits" .-> member

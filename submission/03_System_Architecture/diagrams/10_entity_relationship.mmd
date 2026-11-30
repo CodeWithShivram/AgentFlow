@@ -1,0 +1,59 @@
+erDiagram
+    USERS ||--o{ WORKSPACE_MEMBERS : "belongs via"
+    WORKSPACES ||--o{ WORKSPACE_MEMBERS : has
+    WORKSPACES ||--o{ AGENTS : owns
+    AGENTS ||--o{ AGENT_VERSIONS : "immutable versions"
+    WORKSPACES ||--o{ WORKFLOWS : owns
+    WORKFLOWS ||--o{ WORKFLOW_PLANS : "plan drafts"
+    WORKFLOWS ||--o{ WORKFLOW_TASKS : has
+    WORKFLOW_TASKS ||--o{ TASK_DEPENDENCIES : "depends on"
+    WORKFLOWS ||--o{ WORKFLOW_EVENTS : "append-only history"
+    WORKFLOW_TASKS ||--o{ AGENT_EXECUTIONS : attempts
+    AGENT_VERSIONS ||--o{ WORKFLOW_TASKS : "pinned by"
+    AGENT_EXECUTIONS ||--o{ VERIFICATION_RESULTS : "checked by"
+    WORKFLOWS ||--o{ HUMAN_INTERVENTIONS : "asks people"
+    HUMAN_INTERVENTIONS ||--o{ APPROVAL_DECISIONS : decided
+    WORKFLOWS ||--o{ PROJECT_INTEGRATIONS : "gate runs"
+    WORKFLOWS ||--o{ PROJECT_PACKAGES : packages
+    PROJECT_PACKAGES }o--|| ARTIFACTS : archive
+    WORKFLOWS ||--o{ PROJECT_PREVIEWS : previews
+    WORKSPACES ||--o{ MODEL_CREDENTIALS : "model keys"
+    WORKSPACES ||--o{ LLM_USAGE : usage
+    LLM_USAGE }o--o| MODEL_CREDENTIALS : "served by"
+    LLM_USAGE }o--o| MODEL_PRICES : "priced by"
+    PRICING_VERSIONS ||--o{ MODEL_PRICES : contains
+    WORKSPACES ||--o{ OUTBOX_EVENTS : dispatch
+
+    WORKFLOWS {
+        uuid id PK
+        uuid workspace_id FK
+        varchar kind
+        varchar status
+        int revision
+        jsonb project_spec
+        timestamptz deleted_at
+    }
+    WORKFLOW_TASKS {
+        uuid id PK
+        uuid workflow_id FK
+        varchar status
+        jsonb file_scope
+        uuid assigned_agent_version_id FK
+    }
+    MODEL_CREDENTIALS {
+        uuid id PK
+        uuid workspace_id FK
+        varchar provider
+        varchar model
+        varchar job
+        text encrypted_key
+        timestamptz cooldown_until
+    }
+    LLM_USAGE {
+        uuid id PK
+        uuid workspace_id FK
+        varchar provider
+        varchar model
+        uuid credential_id FK
+        numeric total_cost
+    }
